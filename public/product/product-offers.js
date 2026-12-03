@@ -92,6 +92,12 @@
       622:
         "https://cobbo.pl/PRO-28-ELITE-c335",
 
+      /* LF90 PRIME – brak osobnej kategorii gwarancji,
+         link do gwarancji 3 lata (dostępne też:
+         2 LATA p765, 1 ROK p764) */
+      658:
+        "https://cobbo.pl/Dodatkowa-gwarancja-COBBO-3-LATA-Robot-sprzatajacy-LF90-PRIME-p766",
+
       /* ROBOTY KUCHENNE */
       411:
         "https://cobbo.pl/Roboty-kuchenne-c299",
@@ -361,6 +367,14 @@
           "elite 2026"
         ],
         id: 622
+      },
+
+      {
+        names: [
+          "lf90 prime",
+          "lf90"
+        ],
+        id: 658
       },
 
       {
