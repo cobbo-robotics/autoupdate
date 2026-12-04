@@ -1,0 +1,3812 @@
+(function () {
+"use strict";
+
+/*
+
+COBBO DUET15 - MODUŁ KOSZYKOWY v9.1
+
+MECHANIZM:
+
+Klient ma pierwszy zwykły produkt DUET15 w koszyku.
+
+W karuzeli wybiera drugi produkt.
+
+Worker /promo15/prepare:
+
+synchronizuje kopię PROMO pierwszego produktu 1:1,
+
+zwraca losowy kod D15...
+
+Drugi produkt dodajemy jako zwykły sourceId.
+
+Pierwszy produkt podmieniamy sourceId -> promoId.
+
+Losowy kod rabatowy jest automatycznie stosowany w Sky-Shop.
+
+Kod działa wyłącznie na kategorię produktów PROMO.
+
+NOWOŚĆ v9 - ODPORNE WYKRYWANIE ID KOSZYKA:
+
+4 źródła: ukryte pole, scope AngularJS, zapytania sklepu
+do API koszyka, zapamiętane ID z poprzedniego odczytu,
+
+każde ID spoza formularza weryfikowane przez API,
+
+ponawianie do 6 s zamiast natychmiastowego błędu,
+
+wyszukiwanie ID w tle już przy wyświetleniu karuzeli,
+
+jednorazowe automatyczne przeładowanie i wznowienie,
+
+diagnostyka w konsoli + zdarzenie "error_cart_id".
+
+NOWOŚĆ v9.1:
+
+5. źródło ID koszyka: UUID z ciasteczek, localStorage,
+sessionStorage i z kodu strony /cart pobranej w tle
+(jak w cobbo-cart-bridge.js, ale z weryfikacją produktów),
+
+obsługa wyboru z kreatora DUET15 na podstronie,
+
+komunikat, gdy wybór z kreatora nie może zostać
+aktywowany, bo w koszyku są inne produkty,
+
+miniatura COBBO i6.
+
+*/
+
+var WORKER =
+"https://cobbo-duet15.biuro-technology.workers.dev";
+
+var PRICES_URL =
+WORKER + "/promo15/prices";
+
+var PREPARE_URL =
+WORKER + "/promo15/prepare";
+
+var CODE_URL =
+WORKER + "/promo15/code";
+
+var ROOT_ID =
+"cobbo-cart-duet15-v3";
+
+var STYLE_ID =
+"cobbo-cart-duet15-v3-style";
+
+var DUET_CODE_PREFIX =
+"D15";
+
+var CART_ID_STORAGE_KEY =
+"cobbo_duet15_cart_id";
+
+var PENDING_STORAGE_KEY =
+"cobbo_duet15_pending";
+
+/*
+
+MINIATURY
+
+*/
+
+var META = {
+
+"lf90": {
+  shortName: "COBBO LF90 PRIME",
+  image:
+    "https://cobbo.pl/images/cobbo/7000-8000/Robot-odkurzajaco-mopujacy-COBBO-LF90-PRIME_%5B7023%5D_480.jpg"
+},
+
+"gt1": {
+  shortName: "COBBO Aquelo",
+  image:
+    "https://cobbo.pl/images/cobbo/6000-7000/Bezprzewodowy-mop-elektryczny-COBBO-Aquelo_%5B6826%5D_480.jpg"
+},
+
+"gt2": {
+  shortName: "COBBO Aquelo PRO",
+  image:
+    "https://cobbo.pl/images/cobbo/6000-7000/Bezprzewodowy-mop-elektryczny-COBBO-Aquelo-PRO_%5B6833%5D_480.jpg"
+},
+
+"smartfry360": {
+  shortName: "SMART FRY 360 AI",
+  image:
+    "https://cobbo.pl/create_size_image.php?img=images/cobbo/6000-7000/Frytkownica-beztluszczowa-COBBO-SMART-FRY-360-AI-15_[6546]_600.jpg"
+},
+
+"k1": {
+  shortName: "Kuweta K1",
+  image:
+    "https://cobbo.pl/images/cobbo/5000-6000/Inteligentna-kuweta-samoczyszczaca-COBBO-K1_%5B5589%5D_480.jpg"
+},
+
+"k2": {
+  shortName: "Kuweta K2",
+  image:
+    "https://cobbo.pl/images/cobbo/5000-6000/Inteligentna-kuweta-samoczyszczaca-K2_%5B5426%5D_480.jpg"
+},
+
+"ultra-steam-uv": {
+  shortName: "ULTRA STEAM UV",
+  image:
+    "https://cobbo.pl/images/cobbo/4000-5000/Odkurzacz-pionowy-z-funkcja-pary-COBBO-ULTRA-STEAM-UV_%5B4577%5D_480.jpg"
+},
+
+"g7": {
+  shortName: "COBBO G7",
+  image:
+    "https://cobbo.pl/images/cobbo/4000-5000/Odkurzacz-pionowy-bezprzewodowy-COBBO-G7_%5B4357%5D_480.jpg"
+},
+
+"g7-pro": {
+  shortName: "COBBO G7 PRO",
+  image:
+    "https://cobbo.pl/images/cobbo/4000-5000/Odkurzacz-pionowy-bezprzewodowy-COBBO-G7-PRO_%5B4358%5D_480.jpg"
+},
+
+"m5-vapor": {
+  shortName: "M5 VAPOR+",
+  image:
+    "https://cobbo.pl/images/cobbo/4000-5000/Odkurzacz-pioracy-z-funkcja-pary-M5-VAPOR_%5B4731%5D_480.jpg"
+},
+
+"steam-compact": {
+  shortName: "Steam One COMPACT 32”",
+  image:
+    "https://cobbo.pl/create_size_image.php?img=images/cobbo/6000-7000/Prasowalnica-parowa-COBBO-Steam-One-COMPACT-32-15_[6609]_600.jpg"
+},
+
+"steam-pro": {
+  shortName: "Steam One PRO 40”",
+  image:
+    "https://cobbo.pl/create_size_image.php?img=images/cobbo/6000-7000/Prasowalnica-parowa-COBBO-Steam-One-PRO-40-15_[6616]_600.jpg"
+},
+
+"e5": {
+  shortName: "COBBO e5",
+  image:
+    "https://cobbo.pl/images/cobbo/2000-3000/Robot-do-mycia-okien-COBBO-e5_%5B2595%5D_480.jpg"
+},
+
+"e6-pro": {
+  shortName: "COBBO e6 PRO",
+  image:
+    "https://cobbo.pl/images/cobbo/6000-7000/Robot-do-mycia-okien-COBBO-e6-PRO_%5B6453%5D_480.jpg"
+},
+
+"e6-slim": {
+  shortName: "COBBO e6 Slim",
+  image:
+    "https://cobbo.pl/images/cobbo/3000-4000/Robot-do-mycia-okien-COBBO-e6-slim_%5B3646%5D_480.jpg"
+},
+
+"i5": {
+  shortName: "COBBO i5",
+  image:
+    "https://cobbo.pl/images/cobbo/2000-3000/Robot-do-mycia-okien-COBBO-i5_%5B2513%5D_480.jpg"
+},
+
+"i6": {
+  shortName: "COBBO i6",
+  image:
+    "https://cobbo.pl/images/cobbo/6000-7000/Robot-do-mycia-okien-ze-stacja-ladujaca-COBBO-i6_%5B6877%5D_480.jpg"
+},
+
+"q6": {
+  shortName: "COBBO Q6",
+  image:
+    "https://cobbo.pl/images/cobbo/4000-5000/Robot-do-mycia-okien-COBBO-Q6_%5B4554%5D_480.jpg"
+},
+
+"q6-pro": {
+  shortName: "COBBO Q6 PRO",
+  image:
+    "https://cobbo.pl/images/cobbo/6000-7000/Robot-do-mycia-okien-COBBO-Q6-PRO_%5B6454%5D_480.jpg"
+},
+
+"7-black-pro": {
+  shortName: "COBBO 7 Black PRO",
+  image:
+    "https://cobbo.pl/images/cobbo/5000-6000/Robot-kuchenny-COBBO-7-Black-PRO_%5B5596%5D_480.jpg"
+},
+
+"7-smart-i": {
+  shortName: "COBBO 7 Smart-i",
+  image:
+    "https://cobbo.pl/images/cobbo/5000-6000/Robot-kuchenny-COBBO-7-Smart-i_%5B5701%5D_480.jpg"
+},
+
+"pro28-elite": {
+  shortName: "PRO 28 ELITE",
+  image:
+    "https://cobbo.pl/images/cobbo/6000-7000/Robot-odkurzajaco-mopujacy-COBBO-PRO-28-ELITE_%5B6436%5D_480.jpg"
+},
+
+"h7": {
+  shortName: "H7 AI Plasma Silk",
+  image:
+    "https://cobbo.pl/create_size_image.php?img=images/cobbo/6000-7000/Suszarka-z-technologia-plazmy-COBBO-H7-AI-Plasma-Silk-15_[6681]_600.jpg"
+},
+
+"d9": {
+  shortName: "D9 SUPREME 9w1",
+  image:
+    "https://cobbo.pl/images/cobbo/6000-7000/Suszarka-wielofunkcyjna-9w1-COBBO-D9-SUPREME_%5B6277%5D_480.jpg"
+},
+
+"s4": {
+  shortName: "S4 ProAir",
+  image:
+    "https://cobbo.pl/create_size_image.php?img=images/cobbo/6000-7000/Prostownica-powietrzna-do-wlosow-COBBO-ProAir-S4_[6743]_600.jpg"
+},
+
+"TP7": {
+  shortName: "COBBO 7",
+  image:
+    "https://cobbo.pl/create_size_image.php?img=images/cobbo/1000-2000/Robot-kuchenny-COBBO-7_[1778]_600.jpg"
+}
+
+};
+
+/*
+
+DOSTĘP DO GŁÓWNEJ STRONY KOSZYKA
+
+*/
+
+var PW;
+var PD;
+
+try {
+
+PW = window.parent;
+PD = PW.document;
+
+} catch (error) {
+
+console.error(
+  "DUET15: brak dostępu do parent document.",
+  error
+);
+
+return;
+
+}
+
+/*
+Iframe jest wyłącznie loaderem.
+*/
+
+try {
+
+if (window.frameElement) {
+
+  window.frameElement.style.cssText =
+    "display:none!important;" +
+    "width:0!important;" +
+    "height:0!important;" +
+    "min-height:0!important;" +
+    "border:0!important;" +
+    "margin:0!important;" +
+    "padding:0!important;";
+
+}
+
+} catch (error) {}
+
+/*
+Fetch wykonujemy z kontekstu cobbo.pl.
+*/
+
+var SHOP_FETCH =
+typeof PW.fetch === "function"
+? PW.fetch.bind(PW)
+: fetch;
+
+var products = [];
+var sourceById = {};
+var promoById = {};
+
+var refreshBusy = false;
+var actionBusy = false;
+var repairBusy = false;
+var rollbackBusy = false;
+var refreshTimer = null;
+
+var knownCartId = "";
+var networkCartId = "";
+var cartIdWarmupBusy = false;
+
+/*
+
+ANONIMOWE STATYSTYKI MODUŁU
+
+*/
+
+var STATS_URL =
+"https://cobbo-module-stats.biuro-technology.workers.dev/track";
+
+function trackModuleEvent(
+moduleName,
+eventName,
+sourceProductId,
+targetProductId
+) {
+
+var payload =
+  JSON.stringify({
+    module: moduleName,
+    event: eventName,
+    sourceProductId: Number(sourceProductId || 0),
+    targetProductId: Number(targetProductId || 0)
+  });
+
+
+/*
+sendBeacon nie blokuje działania koszyka i ma największą
+szansę dotrzeć również tuż przed przeładowaniem strony.
+*/
+
+try {
+
+  if (
+    PW.navigator &&
+    typeof PW.navigator.sendBeacon === "function"
+  ) {
+
+    var blob =
+      new Blob(
+        [payload],
+        { type: "text/plain;charset=UTF-8" }
+      );
+
+    if (PW.navigator.sendBeacon(STATS_URL, blob)) {
+      return;
+    }
+
+  }
+
+} catch (error) {}
+
+
+/*
+Fallback.
+*/
+
+try {
+
+  fetch(
+    STATS_URL,
+    {
+      method: "POST",
+      mode: "cors",
+      cache: "no-store",
+      keepalive: true,
+      headers: {
+        "Content-Type": "text/plain;charset=UTF-8"
+      },
+      body: payload
+    }
+  ).catch(function () {});
+
+} catch (error) {}
+
+}
+
+/*
+
+HELPERY
+
+*/
+
+function money(value) {
+
+return Number(value).toLocaleString(
+  "pl-PL",
+  {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }
+) + " zł";
+
+}
+
+function escapeHtml(value) {
+
+return String(value == null ? "" : value)
+  .replace(/&/g, "&amp;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;");
+
+}
+
+function delay(ms) {
+
+return new Promise(
+  function (resolve) {
+    setTimeout(resolve, ms);
+  }
+);
+
+}
+
+async function waitFor(condition, timeout, interval) {
+
+timeout = Number(timeout || 7000);
+interval = Number(interval || 120);
+
+var start = Date.now();
+
+while (Date.now() - start < timeout) {
+
+  try {
+
+    if (condition()) {
+      return true;
+    }
+
+  } catch (error) {}
+
+  await delay(interval);
+
+}
+
+return false;
+
+}
+
+async function workerJSON(url, options) {
+
+var response =
+  await fetch(url, options || {});
+
+var text =
+  await response.text();
+
+var data;
+
+try {
+
+  data = JSON.parse(text);
+
+} catch (error) {
+
+  throw new Error(
+    "Worker zwrócił nieprawidłową odpowiedź."
+  );
+
+}
+
+if (
+  !response.ok ||
+  !data ||
+  data.ok === false
+) {
+
+  console.error(
+    "DUET15 Worker error:",
+    response.status,
+    data
+  );
+
+  throw new Error(
+    data && data.error
+      ? data.error
+      : "Błąd połączenia z Workerem."
+  );
+
+}
+
+return data;
+
+}
+
+function shortName(product) {
+
+var meta = META[product.key] || {};
+
+return (
+  meta.shortName ||
+  product.name ||
+  "Produkt COBBO"
+);
+
+}
+
+function imageOf(product) {
+
+var meta = META[product.key] || {};
+
+return meta.image || "";
+
+}
+
+function buildIndexes() {
+
+sourceById = {};
+promoById = {};
+
+products.forEach(
+  function (product) {
+    sourceById[Number(product.sourceId)] = product;
+    promoById[Number(product.promoId)] = product;
+  }
+);
+
+}
+
+/*
+
+STYLE
+
+*/
+
+function installStyles() {
+
+if (PD.getElementById(STYLE_ID)) {
+  return;
+}
+
+var style =
+  PD.createElement("style");
+
+style.id = STYLE_ID;
+
+style.textContent = `
+
+  #${ROOT_ID},
+  #${ROOT_ID} * {
+    box-sizing: border-box;
+    font-family:
+      SF Pro Display,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Arial,
+      sans-serif !important;
+  }
+
+  #${ROOT_ID} {
+    width: 100%;
+    margin: 22px 0 27px;
+    color: #111;
+  }
+
+  #${ROOT_ID} .duet15-box {
+    width: 100%;
+    padding: 20px 22px 21px;
+    overflow: hidden;
+    border: 1px solid #e2e5e9;
+    border-radius: 20px;
+    background:
+      linear-gradient(
+        135deg,
+        #ffffff 0%,
+        #fff7f8 100%
+      );
+    box-shadow:
+      0 10px 28px
+      rgba(15,23,42,.06);
+  }
+
+  #${ROOT_ID} .duet15-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 14px;
+  }
+
+  #${ROOT_ID} .duet15-title {
+    margin: 0;
+    color: #111;
+    font-size: 24px;
+    line-height: 1.08;
+    font-weight: 850;
+    letter-spacing: -.45px;
+  }
+
+  #${ROOT_ID} .duet15-title strong {
+    color: #e30613;
+    font-weight: 900;
+  }
+
+  #${ROOT_ID} .duet15-sub {
+    margin: 9px 0 0;
+    color: #24272c;
+    font-size: 15px;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+
+  #${ROOT_ID} .duet15-discount-value {
+    display: inline-block;
+    margin: 0 2px;
+    color: #e30613;
+    font-size: 18px;
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: -.2px;
+  }
+
+  #${ROOT_ID} .duet15-benefit {
+    display: inline-flex;
+    margin-top: 7px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: #fff0f1;
+    color: #bd0611;
+    font-size: 11px;
+    line-height: 1.1;
+    font-weight: 800;
+  }
+
+  #${ROOT_ID} .duet15-nav {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 7px;
+  }
+
+  #${ROOT_ID} .duet15-arrow {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid #d9dde3;
+    border-radius: 999px;
+    background: #fff;
+    color: #111;
+    font-size: 23px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  #${ROOT_ID} .duet15-track {
+    display: flex;
+    gap: 11px;
+    width: 100%;
+    overflow-x: auto;
+    padding: 2px 1px 5px;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  #${ROOT_ID}
+  .duet15-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  #${ROOT_ID} .duet15-card {
+    flex: 0 0 176px;
+    overflow: hidden;
+    border: 1px solid #e1e4e8;
+    border-radius: 16px;
+    background: #fff;
+    scroll-snap-align: start;
+  }
+
+  #${ROOT_ID} .duet15-image {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #f5f6f8;
+  }
+
+  #${ROOT_ID} .duet15-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  #${ROOT_ID} .duet15-fallback {
+    display: none;
+    width: 100%;
+    height: 100%;
+    padding: 15px;
+    align-items: center;
+    justify-content: center;
+    color: #777f89;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  #${ROOT_ID} .duet15-content {
+    padding: 11px;
+  }
+
+  #${ROOT_ID} .duet15-name {
+    min-height: 34px;
+    overflow: hidden;
+    color: #1d2127;
+    font-size: 12.5px;
+    line-height: 1.28;
+    font-weight: 750;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  #${ROOT_ID} .duet15-price {
+    margin-top: 8px;
+    color: #111;
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 850;
+  }
+
+  #${ROOT_ID} .duet15-add {
+    width: 100%;
+    min-height: 36px;
+    margin-top: 9px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: #111;
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  #${ROOT_ID} .duet15-add:hover {
+    opacity: .9;
+  }
+
+  #${ROOT_ID} .duet15-add:disabled {
+    opacity: .45;
+    cursor: wait;
+  }
+
+  #${ROOT_ID} .duet15-rule {
+    margin-top: 9px;
+    color: #787f88;
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+
+  #${ROOT_ID} .duet15-status {
+    display: none;
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: #f5f6f8;
+    color: #555d67;
+    font-size: 11.5px;
+    line-height: 1.35;
+    font-weight: 650;
+  }
+
+  #${ROOT_ID}
+  .duet15-status[data-show="1"] {
+    display: block;
+  }
+
+  #${ROOT_ID}
+  .duet15-status[data-error="1"] {
+    background: #fff0f0;
+    color: #a30000;
+  }
+
+  #${ROOT_ID} .duet15-active {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    width: 100%;
+    padding: 15px 18px;
+    border: 1px solid #cfe7d3;
+    border-radius: 16px;
+    background: #f3fbf4;
+    box-shadow: 0 7px 20px rgba(22, 101, 52, .06);
+  }
+
+  #${ROOT_ID} .duet15-active-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  #${ROOT_ID} .duet15-active-check {
+    display: flex;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: #257a32;
+    color: #fff;
+    font-size: 18px;
+    line-height: 1;
+    font-weight: 900;
+  }
+
+  #${ROOT_ID} .duet15-active-label {
+    margin: 0 0 3px;
+    color: #257a32;
+    font-size: 11px;
+    line-height: 1.1;
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: .45px;
+  }
+
+  #${ROOT_ID} .duet15-active-product {
+    color: #171a1f;
+    font-size: 15px;
+    line-height: 1.28;
+    font-weight: 800;
+  }
+
+  #${ROOT_ID} .duet15-active-prices {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  #${ROOT_ID} .duet15-active-old {
+    color: #8a9098;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: line-through;
+  }
+
+  #${ROOT_ID} .duet15-active-new {
+    color: #257a32;
+    font-size: 20px;
+    line-height: 1;
+    font-weight: 900;
+  }
+
+  #${ROOT_ID} .duet15-active-save {
+    margin-left: 3px;
+    color: #257a32;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+
+  @media (max-width: 767px) {
+
+    #${ROOT_ID} {
+      margin: 16px 0 21px;
+    }
+
+    #${ROOT_ID} .duet15-box {
+      padding: 16px 14px 17px;
+      border-radius: 17px;
+    }
+
+    #${ROOT_ID} .duet15-title {
+      font-size: 19px;
+    }
+
+    #${ROOT_ID} .duet15-sub {
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    #${ROOT_ID} .duet15-discount-value {
+      font-size: 16px;
+    }
+
+    #${ROOT_ID} .duet15-nav {
+      display: none;
+    }
+
+    #${ROOT_ID} .duet15-track {
+      margin-right: -14px;
+      padding-right: 14px;
+    }
+
+    #${ROOT_ID} .duet15-card {
+      flex-basis: 146px;
+    }
+
+    #${ROOT_ID} .duet15-content {
+      padding: 9px;
+    }
+
+    #${ROOT_ID} .duet15-name {
+      min-height: 31px;
+      font-size: 11.5px;
+    }
+
+    #${ROOT_ID} .duet15-price {
+      font-size: 14px;
+    }
+
+    #${ROOT_ID} .duet15-active {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 10px;
+      padding: 13px 14px;
+    }
+
+    #${ROOT_ID} .duet15-active-product {
+      font-size: 13px;
+    }
+
+    #${ROOT_ID} .duet15-active-prices {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    #${ROOT_ID} .duet15-active-new {
+      font-size: 18px;
+    }
+
+  }
+
+`;
+
+PD.head.appendChild(style);
+
+}
+
+/*
+
+ROOT MODUŁU
+
+*/
+
+function removeModule() {
+
+var existing =
+  PD.getElementById(ROOT_ID);
+
+if (existing) {
+  existing.remove();
+}
+
+}
+
+function createModuleRoot() {
+
+var existing =
+  PD.getElementById(ROOT_ID);
+
+if (existing) {
+  return existing;
+}
+
+var list =
+  PD.querySelector(".cart-products-list-container");
+
+if (!list) {
+  return null;
+}
+
+var root =
+  PD.createElement("div");
+
+root.id = ROOT_ID;
+
+list.insertAdjacentElement("afterend", root);
+
+return root;
+
+}
+
+function setStatus(text, isError) {
+
+var root =
+  PD.getElementById(ROOT_ID);
+
+if (!root) {
+  return;
+}
+
+var status =
+  root.querySelector(".duet15-status");
+
+if (!status) {
+  return;
+}
+
+status.textContent = text || "";
+
+status.setAttribute("data-show", text ? "1" : "0");
+status.setAttribute("data-error", isError ? "1" : "0");
+
+}
+
+/*
+
+ODCZYT PRODUKTÓW Z DOM KOSZYKA
+
+*/
+
+function readCartLines() {
+
+var nodes =
+  Array.prototype.slice.call(
+    PD.querySelectorAll(
+      ".cart-item__products-wrapper > li.cart-item__products"
+    )
+  );
+
+return nodes.map(
+  function (node) {
+
+    var scope = null;
+    var cartItem = null;
+    var productId = null;
+    var quantity = 1;
+
+
+    /*
+    Próba przez AngularJS.
+    */
+
+    try {
+
+      if (
+        PW.angular &&
+        typeof PW.angular.element === "function"
+      ) {
+
+        scope =
+          PW.angular.element(node).scope();
+
+        if (scope && scope.cartItem) {
+
+          cartItem = scope.cartItem;
+
+          productId =
+            Number(
+              (
+                cartItem.product &&
+                (
+                  cartItem.product.id ||
+                  cartItem.product.productId ||
+                  cartItem.product.product_id
+                )
+              ) ||
+              cartItem.productId ||
+              cartItem.product_id
+            );
+
+          quantity =
+            Number(cartItem.quantity || 1);
+
+        }
+
+      }
+
+    } catch (error) {}
+
+
+    /*
+    Fallback: ID z URL produktu, np. -p634
+    */
+
+    if (!productId) {
+
+      var links =
+        node.querySelectorAll("a[href]");
+
+      for (var i = 0; i < links.length; i++) {
+
+        var href =
+          links[i].getAttribute("href") || "";
+
+        var match =
+          href.match(/-p(\d+)(?:$|[?#])/i);
+
+        if (match && match[1]) {
+          productId = Number(match[1]);
+          break;
+        }
+
+      }
+
+    }
+
+
+    /*
+    Fallback quantity.
+    */
+
+    try {
+
+      var input =
+        node.querySelector('input[type="number"]');
+
+      if (input && Number(input.value) > 0) {
+        quantity = Number(input.value);
+      }
+
+    } catch (error) {}
+
+
+    return {
+      node: node,
+      scope: scope,
+      cartItem: cartItem,
+      productId: Number(productId) || null,
+      quantity: Number(quantity || 1)
+    };
+
+  }
+);
+
+}
+
+/*
+
+ID PRODUKTÓW Z ODPOWIEDZI API KOSZYKA
+
+*/
+
+function extractAllProductIds(data) {
+
+var ids = [];
+
+function add(value) {
+
+  var id = Number(parseInt(value, 10));
+
+  if (!Number.isFinite(id)) {
+    return;
+  }
+
+  if (ids.indexOf(id) === -1) {
+    ids.push(id);
+  }
+
+}
+
+function walk(node) {
+
+  if (!node) {
+    return;
+  }
+
+  if (Array.isArray(node)) {
+    node.forEach(walk);
+    return;
+  }
+
+  if (typeof node !== "object") {
+    return;
+  }
+
+  Object.keys(node).forEach(
+    function (key) {
+
+      var value = node[key];
+      var lower = key.toLowerCase();
+
+      if (
+        lower === "productid" ||
+        lower === "product_id" ||
+        lower === "id_product" ||
+        lower === "product_id_product"
+      ) {
+        add(value);
+      }
+
+      if (
+        lower === "product" &&
+        value &&
+        typeof value === "object"
+      ) {
+        add(
+          value.id ||
+          value.productId ||
+          value.product_id
+        );
+      }
+
+      walk(value);
+
+    }
+  );
+
+}
+
+walk(data);
+
+return ids;
+
+}
+
+/*
+
+ID KOSZYKA - ODPORNE WYKRYWANIE (v9)
+
+*/
+
+function cleanCartId(value) {
+
+var v =
+  String(value == null ? "" : value).trim();
+
+if (
+  !v ||
+  /^(0|null|undefined|false)$/i.test(v) ||
+  v.indexOf("{{") !== -1
+) {
+  return "";
+}
+
+return /^[A-Za-z0-9_-]{1,100}$/.test(v) ? v : "";
+
+}
+
+function cartIdFromUrl(url) {
+
+var text = String(url || "");
+
+try {
+  text = decodeURIComponent(text);
+} catch (error) {}
+
+var match =
+  text.match(
+    /\/carts\/(?:bulk\/)?([A-Za-z0-9_-]+)(?=[\/?&#]|$)/i
+  );
+
+if (!match || /^bulk$/i.test(match[1])) {
+  return "";
+}
+
+return cleanCartId(match[1]);
+
+}
+
+/*
+Źródło 1: ukryte pole w formularzu.
+*/
+
+function cartIdFromDom() {
+
+var el =
+  PD.querySelector(
+    '#orderForm input[name="cart_id"], ' +
+    'input[name="cart_id"], ' +
+    'input[name="cartId"], ' +
+    '[data-cart-id]'
+  );
+
+if (!el) {
+  return "";
+}
+
+return cleanCartId(
+  el.value ||
+  el.getAttribute("value") ||
+  el.getAttribute("data-cart-id")
+);
+
+}
+
+/*
+Źródło 2: scope AngularJS Sky-Shop.
+*/
+
+function cartIdFromAngular() {
+
+if (
+  !PW.angular ||
+  typeof PW.angular.element !== "function"
+) {
+  return "";
+}
+
+var selectors = [
+  ".discount-input-wrapper",
+  ".cart-item__products-wrapper",
+  "#orderForm",
+  "[ng-controller]",
+  "body"
+];
+
+var fields = [
+  "id",
+  "cartId",
+  "cart_id",
+  "uuid",
+  "hash",
+  "token"
+];
+
+for (var s = 0; s < selectors.length; s++) {
+
+  var el = PD.querySelector(selectors[s]);
+
+  if (!el) {
+    continue;
+  }
+
+  var scope = null;
+
+  try {
+    scope = PW.angular.element(el).scope();
+  } catch (error) {}
+
+  var guard = 0;
+
+  while (scope && guard++ < 20) {
+
+    var candidates = [
+      scope.cartId,
+      scope.cart_id,
+      scope.data && scope.data.cartId,
+      scope.data && scope.data.cartSelected,
+      scope.cartSelected,
+      scope.cart
+    ];
+
+    for (var c = 0; c < candidates.length; c++) {
+
+      var cand = candidates[c];
+
+      if (cand && typeof cand === "object") {
+
+        for (var f = 0; f < fields.length; f++) {
+
+          var fromObject =
+            cleanCartId(cand[fields[f]]);
+
+          if (fromObject) {
+            return fromObject;
+          }
+
+        }
+
+      } else {
+
+        var fromValue = cleanCartId(cand);
+
+        if (fromValue) {
+          return fromValue;
+        }
+
+      }
+
+    }
+
+    scope = scope.$parent;
+
+  }
+
+}
+
+return "";
+
+}
+
+/*
+Źródło 3: zapytania, które sam sklep wysyła do API koszyka.
+Działa również dla zapytań sprzed załadowania iframe'a.
+*/
+
+function startCartIdSniffer() {
+
+try {
+
+  var perf = PW.performance;
+
+  if (!perf) {
+    return;
+  }
+
+  if (typeof perf.setResourceTimingBufferSize === "function") {
+    perf.setResourceTimingBufferSize(1000);
+  }
+
+  perf.getEntriesByType("resource").forEach(
+    function (entry) {
+
+      var id = cartIdFromUrl(entry.name);
+
+      if (id) {
+        networkCartId = id;
+      }
+
+    }
+  );
+
+  if (typeof PW.PerformanceObserver === "function") {
+
+    new PW.PerformanceObserver(
+      function (list) {
+
+        list.getEntries().forEach(
+          function (entry) {
+
+            var id = cartIdFromUrl(entry.name);
+
+            if (id) {
+              networkCartId = id;
+            }
+
+          }
+        );
+
+      }
+    ).observe({
+      type: "resource",
+      buffered: true
+    });
+
+  }
+
+} catch (error) {}
+
+}
+
+/*
+Źródło 4: ID zapamiętane z poprzedniego udanego odczytu.
+*/
+
+function readStoredCartId() {
+
+try {
+  return cleanCartId(
+    PW.sessionStorage.getItem(CART_ID_STORAGE_KEY)
+  );
+} catch (error) {
+  return "";
+}
+
+}
+
+function rememberCartId(id) {
+
+knownCartId = id;
+
+try {
+  PW.sessionStorage.setItem(CART_ID_STORAGE_KEY, id);
+} catch (error) {}
+
+}
+
+/*
+Weryfikacja: API musi zwrócić koszyk zawierający
+produkty widoczne na stronie.
+*/
+
+/*
+Źródło 5: każde UUID z ciasteczek, storage i kodu strony /cart.
+Kandydaci z tego źródła są przyjmowani tylko w trybie ścisłym:
+koszyk z API musi zawierać produkt widoczny na stronie.
+*/
+
+var UUID_RE =
+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/ig;
+
+var cartPageUuidsPromise = null;
+
+function uuidsFromText(text) {
+
+return String(text || "").match(UUID_RE) || [];
+
+}
+
+function uuidCandidatesLocal() {
+
+var found = [];
+
+function add(text) {
+  uuidsFromText(text).forEach(
+    function (id) {
+      if (found.indexOf(id) === -1) {
+        found.push(id);
+      }
+    }
+  );
+}
+
+try {
+  add(decodeURIComponent(PD.cookie || ""));
+} catch (error) {}
+
+[PW.localStorage, PW.sessionStorage].forEach(
+  function (storage) {
+    try {
+      for (var i = 0; i < storage.length; i++) {
+        var key = storage.key(i);
+        add(key + " " + storage.getItem(key));
+      }
+    } catch (error) {}
+  }
+);
+
+return found;
+
+}
+
+function uuidCandidatesFromCartPage() {
+
+if (!cartPageUuidsPromise) {
+
+  cartPageUuidsPromise =
+    SHOP_FETCH(
+      "https://cobbo.pl/cart",
+      {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        headers: {
+          "Accept": "text/html,application/xhtml+xml,*/*;q=0.8"
+        }
+      }
+    )
+      .then(function (response) { return response.text(); })
+      .then(function (html) { return uuidsFromText(html); })
+      .catch(function () { return []; });
+
+}
+
+return cartPageUuidsPromise;
+
+}
+
+async function cartIdMatchesCart(cartId, strict) {
+
+try {
+
+  var response =
+    await SHOP_FETCH(
+      "https://cobbo.pl/proxy_public_api?endpoint=" +
+      "/sky2/api-public/carts/bulk/" +
+      encodeURIComponent(cartId),
+      {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        headers: {
+          "Accept": "application/json, text/plain, */*",
+          "lang": "pl"
+        }
+      }
+    );
+
+  if (!response.ok) {
+    return false;
+  }
+
+  var data = await response.json();
+
+  var apiIds = extractAllProductIds(data);
+
+  var domIds =
+    readCartLines()
+      .map(function (line) { return line.productId; })
+      .filter(Boolean);
+
+  if (!domIds.length) {
+    return !strict;
+  }
+
+  return domIds.some(
+    function (id) {
+      return apiIds.indexOf(Number(id)) !== -1;
+    }
+  );
+
+} catch (error) {
+
+  return false;
+
+}
+
+}
+
+/*
+Szybki odczyt synchroniczny.
+*/
+
+function getCartId() {
+
+var fromDom = cartIdFromDom();
+
+if (fromDom) {
+  knownCartId = fromDom;
+  return fromDom;
+}
+
+return knownCartId;
+
+}
+
+/*
+Pełne wykrywanie z ponawianiem.
+*/
+
+async function resolveCartId(timeout) {
+
+timeout = Number(timeout || 6000);
+
+var start = Date.now();
+var tested = {};
+
+while (Date.now() - start < timeout) {
+
+  var fromDom = cartIdFromDom();
+
+  if (fromDom) {
+    rememberCartId(fromDom);
+    return fromDom;
+  }
+
+  var list = [
+    knownCartId,
+    cartIdFromAngular(),
+    networkCartId,
+    readStoredCartId()
+  ];
+
+  for (var i = 0; i < list.length; i++) {
+
+    var id = list[i];
+
+    if (!id || tested[id]) {
+      continue;
+    }
+
+    tested[id] = true;
+
+    if (await cartIdMatchesCart(id, false)) {
+      rememberCartId(id);
+      return id;
+    }
+
+  }
+
+
+  /*
+  Źródło 5 (tryb ścisły).
+  */
+
+  var uuidList =
+    uuidCandidatesLocal().concat(
+      await uuidCandidatesFromCartPage()
+    );
+
+  for (var u = 0; u < uuidList.length && u < 25; u++) {
+
+    var uuid = uuidList[u];
+
+    if (tested[uuid]) {
+      continue;
+    }
+
+    tested[uuid] = true;
+
+    if (await cartIdMatchesCart(uuid, true)) {
+      rememberCartId(uuid);
+      return uuid;
+    }
+
+  }
+
+  await delay(250);
+
+}
+
+return "";
+
+}
+
+/*
+Wyszukiwanie ID w tle, zanim klient kliknie "Dobierz".
+*/
+
+function warmUpCartId() {
+
+if (cartIdWarmupBusy || getCartId()) {
+  return;
+}
+
+cartIdWarmupBusy = true;
+
+resolveCartId(4000)
+  .catch(function () {})
+  .then(function () {
+    cartIdWarmupBusy = false;
+  });
+
+}
+
+function cartIdDiagnostics() {
+
+var lines = [];
+
+try {
+  lines = readCartLines();
+} catch (error) {}
+
+return {
+  hasCartIdInput: !!PD.querySelector('input[name="cart_id"]'),
+  hasOrderForm: !!PD.getElementById("orderForm"),
+  hasAngular: !!PW.angular,
+  angularId: cartIdFromAngular(),
+  networkId: networkCartId,
+  storedId: readStoredCartId(),
+  cartLines: lines.length,
+  userAgent: PW.navigator ? PW.navigator.userAgent : ""
+};
+
+}
+
+/*
+Automatyczne wznowienie po przeładowaniu (jednorazowe).
+*/
+
+function savePending(firstKey, secondKey) {
+
+try {
+
+  PW.sessionStorage.setItem(
+    PENDING_STORAGE_KEY,
+    JSON.stringify({
+      firstKey: firstKey,
+      secondKey: secondKey,
+      ts: Date.now()
+    })
+  );
+
+  return true;
+
+} catch (error) {
+
+  return false;
+
+}
+
+}
+
+/*
+Podgląd bez usuwania (dla komunikatu o innych produktach).
+*/
+
+function peekPending() {
+
+try {
+
+  var raw =
+    PW.sessionStorage.getItem(PENDING_STORAGE_KEY);
+
+  if (!raw) {
+    return null;
+  }
+
+  var pending = JSON.parse(raw);
+
+  if (!pending || Date.now() - pending.ts > 90000) {
+    return null;
+  }
+
+  return pending;
+
+} catch (error) {
+
+  return null;
+
+}
+
+}
+
+function clearPending() {
+
+try {
+  PW.sessionStorage.removeItem(PENDING_STORAGE_KEY);
+} catch (error) {}
+
+}
+
+function takePending(firstKey) {
+
+try {
+
+  var raw =
+    PW.sessionStorage.getItem(PENDING_STORAGE_KEY);
+
+  if (!raw) {
+    return null;
+  }
+
+  PW.sessionStorage.removeItem(PENDING_STORAGE_KEY);
+
+  var pending = JSON.parse(raw);
+
+  if (
+    !pending ||
+    Date.now() - pending.ts > 90000 ||
+    pending.firstKey !== firstKey
+  ) {
+    return null;
+  }
+
+  return pending;
+
+} catch (error) {
+
+  return null;
+
+}
+
+}
+
+/*
+
+ODCZYT KOSZYKA Z API
+
+*/
+
+async function getCartData() {
+
+var cartId =
+  getCartId() ||
+  await resolveCartId(2000);
+
+if (!cartId) {
+  return null;
+}
+
+var url =
+  "https://cobbo.pl/proxy_public_api?endpoint=" +
+  "/sky2/api-public/carts/bulk/" +
+  encodeURIComponent(cartId);
+
+var response =
+  await SHOP_FETCH(
+    url,
+    {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+      headers: {
+        "Accept": "application/json, text/plain, */*",
+        "lang": "pl"
+      }
+    }
+  );
+
+if (!response.ok) {
+  return null;
+}
+
+try {
+  return await response.json();
+} catch (error) {
+  return null;
+}
+
+}
+
+async function cartHasProduct(productId) {
+
+var data = await getCartData();
+
+if (!data) {
+  return false;
+}
+
+return extractAllProductIds(data)
+  .indexOf(Number(productId)) !== -1;
+
+}
+
+async function waitForCartProduct(productId, shouldExist) {
+
+var start = Date.now();
+
+while (Date.now() - start < 8000) {
+
+  var exists =
+    await cartHasProduct(productId);
+
+  if (exists === shouldExist) {
+    return true;
+  }
+
+  await delay(180);
+
+}
+
+return false;
+
+}
+
+/*
+
+DODAWANIE PRODUKTU
+
+*/
+
+async function addProductToCart(cartId, productId, quantity) {
+
+var url =
+  "https://cobbo.pl/proxy_public_api?endpoint=" +
+  "/sky2/api-public/carts/" +
+  encodeURIComponent(cartId) +
+  "/items";
+
+var response =
+  await SHOP_FETCH(
+    url,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json;charset=UTF-8",
+        "Accept": "application/json, text/plain, */*",
+        "lang": "pl"
+      },
+      body: JSON.stringify({
+        productId: Number(productId),
+        quantity: Number(quantity || 1),
+        parameters: []
+      })
+    }
+  );
+
+var responseText =
+  await response.text();
+
+console.log(
+  "DUET15 addProduct:",
+  {
+    productId: productId,
+    http: response.status,
+    response: responseText
+  }
+);
+
+if (!response.ok) {
+
+  throw new Error(
+    "Sky-Shop nie dodał produktu ID " +
+    productId +
+    ". HTTP " +
+    response.status +
+    "."
+  );
+
+}
+
+var confirmed =
+  await waitForCartProduct(productId, true);
+
+if (!confirmed) {
+
+  throw new Error(
+    "Produkt ID " +
+    productId +
+    " nie pojawił się w koszyku."
+  );
+
+}
+
+}
+
+/*
+
+USUNIĘCIE CAŁEJ POZYCJI
+
+*/
+
+async function removeWholeCartLine(line, productId) {
+
+if (!line || !line.node) {
+  throw new Error(
+    "Nie znaleziono pozycji do usunięcia."
+  );
+}
+
+var removeButton =
+  line.node.querySelector("[data-remove-list-item]");
+
+if (!removeButton) {
+  throw new Error(
+    "Nie znaleziono przycisku usuwania produktu."
+  );
+}
+
+removeButton.click();
+
+var removedFromDom =
+  await waitFor(
+    function () {
+      return !PD.body.contains(line.node);
+    },
+    9000,
+    120
+  );
+
+if (!removedFromDom) {
+  throw new Error(
+    "Sky-Shop nie usunął pozycji PROMO."
+  );
+}
+
+var removedFromApi =
+  await waitForCartProduct(productId, false);
+
+if (!removedFromApi) {
+  throw new Error(
+    "Pozycja PROMO nadal znajduje się w koszyku."
+  );
+}
+
+await delay(450);
+
+}
+
+/*
+
+COFNIĘCIE PROMO -> PRODUKT ZWYKŁY
+
+Gdy klient usunie drugi produkt:
+
+zdejmujemy kod D15,
+
+dodajemy sourceId,
+
+usuwamy promoId,
+
+odświeżamy koszyk.
+============================================================
+*/
+
+async function rollbackPromoToSource(promoLines) {
+
+if (rollbackBusy) {
+  return;
+}
+
+rollbackBusy = true;
+
+try {
+
+  if (isDuetCode(getActiveDiscountCode())) {
+    await removeDiscountCode();
+  }
+
+  if (isDuetCode(getActiveDiscountCode())) {
+    throw new Error(
+      "Kod DUET15 nadal jest aktywny."
+    );
+  }
+
+  var cartId =
+    await resolveCartId(6000);
+
+  if (!cartId) {
+
+    console.warn(
+      "DUET15 rollback: brak ID koszyka",
+      cartIdDiagnostics()
+    );
+
+    throw new Error(
+      "Nie znaleziono ID koszyka."
+    );
+
+  }
+
+  for (var i = 0; i < promoLines.length; i++) {
+
+    var line = promoLines[i];
+
+    var product =
+      promoById[Number(line.productId)];
+
+    if (!product) {
+      continue;
+    }
+
+    var quantity =
+      Math.max(1, Number(line.quantity || 1));
+
+    /*
+    Najpierw wraca zwykły produkt.
+    Jeśli już jest w koszyku, zwiększy się jego ilość.
+    */
+
+    await addProductToCart(
+      cartId,
+      product.sourceId,
+      quantity
+    );
+
+    /*
+    Dopiero potem usuwamy techniczną kopię PROMO.
+    */
+
+    await removeWholeCartLine(
+      line,
+      product.promoId
+    );
+
+  }
+
+  await delay(500);
+
+  PW.location.reload();
+
+} catch (error) {
+
+  console.error("DUET15 rollback:", error);
+
+  /*
+  W razie błędu najważniejsze jest to,
+  że kod D15 został już zdjęty.
+  */
+
+  removeModule();
+
+  rollbackBusy = false;
+
+}
+
+}
+
+/*
+
+PREPARE
+
+*/
+
+async function preparePromotion(firstProduct) {
+
+var data =
+  await workerJSON(
+    PREPARE_URL,
+    {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({
+        key: firstProduct.key
+      })
+    }
+  );
+
+if (!data.code) {
+  throw new Error(
+    "Worker nie zwrócił kodu rabatowego."
+  );
+}
+
+console.log(
+  "DUET15 prepared:",
+  {
+    key: firstProduct.key,
+    promoId: firstProduct.promoId,
+    code: data.code
+  }
+);
+
+return data;
+
+}
+
+/*
+
+USUWANIE JEDNEJ SZTUKI ZWYKŁEGO PIERWSZEGO PRODUKTU
+
+*/
+
+async function removeOneNormalUnit(line, sourceId) {
+
+if (!line || !line.node) {
+  throw new Error(
+    "Nie znaleziono pierwszego produktu w koszyku."
+  );
+}
+
+
+/*
+Jeśli quantity > 1, zmniejszamy zwykłą pozycję o 1.
+*/
+
+if (Number(line.quantity) > 1) {
+
+  var input =
+    line.node.querySelector('input[type="number"]');
+
+  var decrement =
+    line.node.querySelector(".button-decrement");
+
+  if (!input || !decrement) {
+    throw new Error(
+      "Nie udało się zmniejszyć ilości pierwszego produktu."
+    );
+  }
+
+  var before =
+    Number(input.value || line.quantity);
+
+  decrement.click();
+
+  var changed =
+    await waitFor(
+      function () {
+        return (
+          !PD.body.contains(line.node) ||
+          Number(input.value) <= before - 1
+        );
+      },
+      8000,
+      120
+    );
+
+  if (!changed) {
+    throw new Error(
+      "Sky-Shop nie potwierdził zmniejszenia ilości."
+    );
+  }
+
+  await delay(500);
+
+  return;
+
+}
+
+
+/*
+Quantity = 1:
+używamy natywnego przycisku Usuń Sky-Shop.
+*/
+
+var removeButton =
+  line.node.querySelector("[data-remove-list-item]");
+
+if (!removeButton) {
+  throw new Error(
+    "Nie znaleziono przycisku usuwania produktu."
+  );
+}
+
+removeButton.click();
+
+var removedFromDom =
+  await waitFor(
+    function () {
+      return !PD.body.contains(line.node);
+    },
+    9000,
+    120
+  );
+
+if (!removedFromDom) {
+  throw new Error(
+    "Sky-Shop nie usunął zwykłej wersji pierwszego produktu."
+  );
+}
+
+var removedFromApi =
+  await waitForCartProduct(sourceId, false);
+
+if (!removedFromApi) {
+  throw new Error(
+    "Zwykła wersja pierwszego produktu nadal jest w koszyku."
+  );
+}
+
+await delay(450);
+
+}
+
+/*
+
+KOD RABATOWY SKY-SHOP
+
+*/
+
+function findDiscountScope() {
+
+var wrapper =
+  PD.querySelector(".discount-input-wrapper");
+
+if (!wrapper || !PW.angular) {
+  return null;
+}
+
+var scope = null;
+
+try {
+  scope = PW.angular.element(wrapper).scope();
+} catch (error) {
+  scope = null;
+}
+
+
+/*
+Funkcja może znajdować się na rodzicu.
+*/
+
+var guard = 0;
+
+while (scope && guard < 15) {
+
+  if (typeof scope.changeDiscountCodeCart === "function") {
+    return scope;
+  }
+
+  scope = scope.$parent;
+  guard++;
+
+}
+
+return null;
+
+}
+
+function getActiveDiscountCode() {
+
+var scope = findDiscountScope();
+
+try {
+
+  return String(
+    (
+      scope &&
+      scope.data &&
+      scope.data.cartSelected &&
+      scope.data.cartSelected.discountCode &&
+      scope.data.cartSelected.discountCode.name
+    ) ||
+    ""
+  ).trim();
+
+} catch (error) {
+
+  return "";
+
+}
+
+}
+
+function isDuetCode(code) {
+
+return String(code || "")
+  .toUpperCase()
+  .indexOf(DUET_CODE_PREFIX) === 0;
+
+}
+
+/*
+Fallback przez input + kliknięcie "Zastosuj".
+*/
+
+async function applyCodeByInput(code) {
+
+var input =
+  PD.querySelector(
+    '.discount-input-wrapper input[ng-model="data.cartCurrentDiscountCode"], ' +
+    '.discount-input-wrapper input[type="text"]'
+  );
+
+var button =
+  PD.querySelector(".discount-input-wrapper button");
+
+if (!input || !button) {
+  return false;
+}
+
+input.value = code;
+
+input.dispatchEvent(new Event("input", { bubbles: true }));
+input.dispatchEvent(new Event("change", { bubbles: true }));
+
+await delay(150);
+
+button.click();
+
+return true;
+
+}
+
+async function applyDiscountCode(code) {
+
+code = String(code || "").trim();
+
+if (!code) {
+  throw new Error("Brak kodu rabatowego.");
+}
+
+
+/*
+Czekamy aż Sky-Shop zakończy przeładowanie koszyka
+po podmianie produktu.
+*/
+
+await waitFor(
+  function () {
+    return !!PD.querySelector(".discount-input-wrapper");
+  },
+  8000,
+  120
+);
+
+var existing = getActiveDiscountCode();
+
+if (
+  existing &&
+  existing.toUpperCase() === code.toUpperCase()
+) {
+  return;
+}
+
+if (existing && !isDuetCode(existing)) {
+  throw new Error(
+    "W koszyku jest już aktywny inny kod rabatowy."
+  );
+}
+
+var scope = findDiscountScope();
+
+
+/*
+Metoda 1:
+bezpośrednio przez funkcję Angular Sky-Shop.
+*/
+
+if (
+  scope &&
+  typeof scope.changeDiscountCodeCart === "function"
+) {
+
+  try {
+
+    if (scope.data) {
+      scope.data.cartCurrentDiscountCode = code;
+    }
+
+    if (typeof scope.$evalAsync === "function") {
+
+      scope.$evalAsync(
+        function () {
+          scope.changeDiscountCodeCart(code);
+        }
+      );
+
+    } else {
+
+      scope.changeDiscountCodeCart(code);
+
+    }
+
+    var applied =
+      await waitFor(
+        function () {
+          return (
+            getActiveDiscountCode().toUpperCase() ===
+            code.toUpperCase()
+          );
+        },
+        8000,
+        160
+      );
+
+    if (applied) {
+
+      console.log(
+        "DUET15: kod zastosowany przez Angular:",
+        code
+      );
+
+      return;
+
+    }
+
+  } catch (error) {
+
+    console.warn(
+      "DUET15 Angular code apply failed:",
+      error
+    );
+
+  }
+
+}
+
+
+/*
+Metoda 2:
+fizyczne wpisanie do pola i kliknięcie.
+*/
+
+var clicked =
+  await applyCodeByInput(code);
+
+if (clicked) {
+
+  var appliedFallback =
+    await waitFor(
+      function () {
+        return (
+          getActiveDiscountCode().toUpperCase() ===
+          code.toUpperCase()
+        );
+      },
+      8000,
+      160
+    );
+
+  if (appliedFallback) {
+
+    console.log(
+      "DUET15: kod zastosowany przez input:",
+      code
+    );
+
+    return;
+
+  }
+
+}
+
+throw new Error(
+  "Produkty zostały przygotowane, ale Sky-Shop nie zastosował kodu rabatowego."
+);
+
+}
+
+/*
+
+AUTOMATYCZNE USUNIĘCIE KODU DUET15
+
+*/
+
+async function removeDiscountCode() {
+
+var existing = getActiveDiscountCode();
+
+if (!existing || !isDuetCode(existing)) {
+  return true;
+}
+
+var scope = findDiscountScope();
+
+
+/*
+Metoda 1:
+natywna funkcja AngularJS Sky-Shop.
+*/
+
+if (
+  scope &&
+  typeof scope.changeDiscountCodeCart === "function"
+) {
+
+  try {
+
+    if (typeof scope.$evalAsync === "function") {
+
+      scope.$evalAsync(
+        function () {
+          scope.changeDiscountCodeCart("");
+        }
+      );
+
+    } else {
+
+      scope.changeDiscountCodeCart("");
+
+    }
+
+    var removed =
+      await waitFor(
+        function () {
+          return !isDuetCode(getActiveDiscountCode());
+        },
+        8000,
+        160
+      );
+
+    if (removed) {
+
+      console.log(
+        "DUET15: kod usunięty automatycznie:",
+        existing
+      );
+
+      return true;
+
+    }
+
+  } catch (error) {
+
+    console.warn(
+      "DUET15 remove code Angular failed:",
+      error
+    );
+
+  }
+
+}
+
+
+/*
+Metoda 2:
+kliknięcie natywnego przycisku "Usuń".
+*/
+
+var button =
+  PD.querySelector(".discount-input-wrapper button");
+
+if (button) {
+
+  try {
+
+    button.click();
+
+    var removedFallback =
+      await waitFor(
+        function () {
+          return !isDuetCode(getActiveDiscountCode());
+        },
+        8000,
+        160
+      );
+
+    if (removedFallback) {
+
+      console.log(
+        "DUET15: kod usunięty przez przycisk:",
+        existing
+      );
+
+      return true;
+
+    }
+
+  } catch (error) {
+
+    console.warn(
+      "DUET15 remove code button failed:",
+      error
+    );
+
+  }
+
+}
+
+throw new Error(
+  "Nie udało się automatycznie usunąć kodu DUET15."
+);
+
+}
+
+/*
+
+AUTO-NAPRAWA KODU
+
+Jeżeli po przeładowaniu:
+
+jest produkt PROMO,
+
+jest również drugi zwykły produkt DUET15,
+
+nie ma aktywnego kodu D15,
+
+moduł sam spróbuje ponownie zastosować losowy kod.
+
+*/
+
+async function repairPromoCodeIfNeeded(lines) {
+
+if (repairBusy || actionBusy) {
+  return;
+}
+
+var promoLines =
+  lines.filter(
+    function (line) {
+      return !!promoById[Number(line.productId)];
+    }
+  );
+
+var normalLines =
+  lines.filter(
+    function (line) {
+      return !!sourceById[Number(line.productId)];
+    }
+  );
+
+if (!promoLines.length || !normalLines.length) {
+  return;
+}
+
+var activeCode = getActiveDiscountCode();
+
+
+/*
+Kod DUET15 już jest.
+*/
+
+if (isDuetCode(activeCode)) {
+  return;
+}
+
+
+/*
+Jeżeli klient ma inny kod, nie nadpisujemy go automatycznie.
+*/
+
+if (activeCode) {
+  return;
+}
+
+repairBusy = true;
+
+try {
+
+  var codeData =
+    await workerJSON(
+      CODE_URL,
+      {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          "Accept": "application/json"
+        }
+      }
+    );
+
+  if (codeData.code) {
+    await applyDiscountCode(codeData.code);
+  }
+
+} catch (error) {
+
+  console.warn("DUET15 auto-repair:", error);
+
+} finally {
+
+  repairBusy = false;
+
+}
+
+}
+
+/*
+
+PASEK AKTYWNEJ PROMOCJI
+
+*/
+
+function renderActivePromotion(promoProduct) {
+
+installStyles();
+
+var root = createModuleRoot();
+
+if (!root || !promoProduct) {
+  return;
+}
+
+var saving =
+  Number(promoProduct.regularPrice) -
+  Number(promoProduct.promoPrice);
+
+var activeSignature =
+  "active|" +
+  promoProduct.key +
+  "|" +
+  promoProduct.regularPrice +
+  "|" +
+  promoProduct.promoPrice;
+
+
+/*
+Jeżeli pasek aktywnej promocji już jest poprawny,
+nie przebudowujemy DOM co 2,5 sekundy.
+*/
+
+if (
+  root.getAttribute("data-duet-signature") ===
+  activeSignature
+) {
+  return;
+}
+
+root.setAttribute("data-duet-mode", "active");
+root.setAttribute("data-duet-signature", activeSignature);
+
+root.innerHTML =
+
+  '<div class="duet15-active">' +
+
+    '<div class="duet15-active-left">' +
+
+      '<div class="duet15-active-check">' +
+        '✓' +
+      '</div>' +
+
+      '<div>' +
+
+        '<div class="duet15-active-label">' +
+          'Promocja DUET15 aktywna' +
+        '</div>' +
+
+        '<div class="duet15-active-product">' +
+          escapeHtml(shortName(promoProduct)) +
+          ' otrzymuje 15% rabatu' +
+        '</div>' +
+
+      '</div>' +
+
+    '</div>' +
+
+    '<div class="duet15-active-prices">' +
+
+      '<span class="duet15-active-old">' +
+        money(promoProduct.regularPrice) +
+      '</span>' +
+
+      '<span class="duet15-active-new">' +
+        money(promoProduct.promoPrice) +
+      '</span>' +
+
+      '<span class="duet15-active-save">' +
+        'oszczędzasz ' +
+        money(saving) +
+      '</span>' +
+
+    '</div>' +
+
+  '</div>';
+
+}
+
+/*
+
+KOMUNIKAT (np. wybór z kreatora przy innych produktach)
+
+*/
+
+function renderNotice(text) {
+
+installStyles();
+
+var root = createModuleRoot();
+
+if (!root) {
+  return;
+}
+
+root.setAttribute("data-duet-mode", "notice");
+root.setAttribute("data-duet-signature", "notice");
+
+root.innerHTML =
+  '<div class="duet15-box">' +
+    '<div class="duet15-status" data-show="1" data-error="1" style="margin-top:0">' +
+      escapeHtml(text) +
+    '</div>' +
+  '</div>';
+
+}
+
+/*
+
+RENDER KARUZELI
+
+*/
+
+function render(firstProduct, candidates) {
+
+installStyles();
+
+var root = createModuleRoot();
+
+if (!root) {
+  return;
+}
+
+/*
+Szukamy ID koszyka w tle, zanim klient kliknie.
+*/
+
+warmUpCartId();
+
+var saving =
+  Number(firstProduct.regularPrice) -
+  Number(firstProduct.promoPrice);
+
+
+/*
+Jeśli zawartość karuzeli się nie zmieniła, NIE robimy
+ponownie root.innerHTML - inaczej scrollLeft wraca do 0.
+*/
+
+var carouselSignature =
+  "carousel|" +
+  firstProduct.key +
+  "|" +
+  firstProduct.regularPrice +
+  "|" +
+  firstProduct.promoPrice +
+  "|" +
+  candidates
+    .map(
+      function (product) {
+        return product.key + ":" + product.regularPrice;
+      }
+    )
+    .join(",");
+
+if (
+  root.getAttribute("data-duet-signature") ===
+  carouselSignature
+) {
+  return;
+}
+
+
+/*
+Jeżeli zawartość się zmieniła, zachowujemy scrollLeft.
+*/
+
+var previousTrack =
+  root.querySelector(".duet15-track");
+
+var previousScrollLeft =
+  previousTrack ? previousTrack.scrollLeft : 0;
+
+root.setAttribute("data-duet-mode", "carousel");
+root.setAttribute("data-duet-signature", carouselSignature);
+
+var cards =
+  candidates
+    .map(
+      function (product) {
+
+        var name = shortName(product);
+        var image = imageOf(product);
+
+        return (
+
+          '<article class="duet15-card">' +
+
+            '<div class="duet15-image">' +
+
+              (
+                image
+                  ? '<img src="' +
+                    escapeHtml(image) +
+                    '" alt="' +
+                    escapeHtml(name) +
+                    '" loading="lazy">'
+                  : ''
+              ) +
+
+              '<div class="duet15-fallback">' +
+                escapeHtml(name) +
+              '</div>' +
+
+            '</div>' +
+
+            '<div class="duet15-content">' +
+
+              '<div class="duet15-name">' +
+                escapeHtml(name) +
+              '</div>' +
+
+              '<div class="duet15-price">' +
+                money(product.regularPrice) +
+              '</div>' +
+
+              '<button class="duet15-add" type="button" data-key="' +
+                escapeHtml(product.key) +
+              '">' +
+                'Dobierz' +
+              '</button>' +
+
+            '</div>' +
+
+          '</article>'
+
+        );
+
+      }
+    )
+    .join("");
+
+root.innerHTML =
+
+  '<section class="duet15-box">' +
+
+    '<div class="duet15-head">' +
+
+      '<div>' +
+
+        '<h3 class="duet15-title">' +
+          'Zyskaj <strong>15% rabatu</strong> na produkt w Twoim koszyku' +
+        '</h3>' +
+
+        '<p class="duet15-sub">' +
+          'Dodaj drugie urządzenie i otrzymaj ' +
+          '<strong class="duet15-discount-value">' +
+            money(saving) +
+          ' zniżki</strong> na produkt w koszyku.' +
+        '</p>' +
+
+      '</div>' +
+
+      '<div class="duet15-nav">' +
+
+        '<button class="duet15-arrow" type="button" data-dir="-1" aria-label="Poprzednie produkty">' +
+          '‹' +
+        '</button>' +
+
+        '<button class="duet15-arrow" type="button" data-dir="1" aria-label="Następne produkty">' +
+          '›' +
+        '</button>' +
+
+      '</div>' +
+
+    '</div>' +
+
+    '<div class="duet15-track">' +
+      cards +
+    '</div>' +
+
+    '<div class="duet15-rule">' +
+      'Promocja nie łączy się z innymi kodami rabatowymi.' +
+    '</div>' +
+
+    '<div class="duet15-status"></div>' +
+
+  '</section>';
+
+var track =
+  root.querySelector(".duet15-track");
+
+if (track && previousScrollLeft > 0) {
+
+  PW.requestAnimationFrame(
+    function () {
+      track.scrollLeft = previousScrollLeft;
+    }
+  );
+
+}
+
+Array.prototype.forEach.call(
+  root.querySelectorAll(".duet15-arrow"),
+  function (button) {
+
+    button.addEventListener(
+      "click",
+      function () {
+
+        var direction =
+          Number(button.getAttribute("data-dir")) || 1;
+
+        track.scrollBy({
+          left:
+            direction *
+            Math.max(320, track.clientWidth * .72),
+          behavior: "smooth"
+        });
+
+      }
+    );
+
+  }
+);
+
+Array.prototype.forEach.call(
+  root.querySelectorAll(".duet15-add"),
+  function (button) {
+
+    button.addEventListener(
+      "click",
+      function () {
+
+        activatePromotion(
+          firstProduct,
+          button.getAttribute("data-key"),
+          button,
+          false
+        );
+
+      }
+    );
+
+  }
+);
+
+Array.prototype.forEach.call(
+  root.querySelectorAll(".duet15-image img"),
+  function (image) {
+
+    image.addEventListener(
+      "error",
+      function () {
+
+        image.style.display = "none";
+
+        var fallback =
+          image.parentElement.querySelector(".duet15-fallback");
+
+        if (fallback) {
+          fallback.style.display = "flex";
+        }
+
+      }
+    );
+
+  }
+);
+
+
+/*
+Wznowienie po automatycznym przeładowaniu.
+*/
+
+var pending = takePending(firstProduct.key);
+
+if (pending) {
+
+  var pendingButton = null;
+
+  Array.prototype.forEach.call(
+    root.querySelectorAll(".duet15-add"),
+    function (button) {
+      if (button.getAttribute("data-key") === pending.secondKey) {
+        pendingButton = button;
+      }
+    }
+  );
+
+  if (pendingButton) {
+
+    setTimeout(
+      function () {
+        activatePromotion(
+          firstProduct,
+          pending.secondKey,
+          pendingButton,
+          true
+        );
+      },
+      600
+    );
+
+  }
+
+}
+
+}
+
+/*
+
+AKTYWACJA PROMOCJI
+
+*/
+
+async function activatePromotion(
+firstProductAtRender,
+secondKey,
+clickedButton,
+fromResume
+) {
+
+if (actionBusy) {
+  return;
+}
+
+actionBusy = true;
+
+var buttons =
+  PD.querySelectorAll("#" + ROOT_ID + " .duet15-add");
+
+Array.prototype.forEach.call(
+  buttons,
+  function (button) {
+    button.disabled = true;
+  }
+);
+
+clickedButton.textContent = "Dodaję...";
+
+try {
+
+  var currentDiscountCode =
+    getActiveDiscountCode();
+
+  if (
+    currentDiscountCode &&
+    !isDuetCode(currentDiscountCode)
+  ) {
+    throw new Error(
+      "Usuń obecny kod rabatowy, aby skorzystać z promocji DUET15."
+    );
+  }
+
+  var lines = readCartLines();
+
+  var normalLines =
+    lines.filter(
+      function (line) {
+        return !!sourceById[Number(line.productId)];
+      }
+    );
+
+  var promoLines =
+    lines.filter(
+      function (line) {
+        return !!promoById[Number(line.productId)];
+      }
+    );
+
+  var firstLine = null;
+  var firstProduct = null;
+  var firstAlreadyPromo = false;
+
+
+  /*
+  A) zwykły pierwszy produkt
+  */
+
+  if (
+    promoLines.length === 0 &&
+    normalLines.length === 1
+  ) {
+
+    firstLine = normalLines[0];
+    firstProduct = sourceById[Number(firstLine.productId)];
+
+  }
+
+  /*
+  B) pierwszy produkt jest już kopią PROMO,
+     ale kod został zdjęty po wcześniejszym
+     usunięciu drugiego produktu.
+  */
+
+  else if (
+    promoLines.length === 1 &&
+    normalLines.length === 0
+  ) {
+
+    firstLine = promoLines[0];
+    firstProduct = promoById[Number(firstLine.productId)];
+    firstAlreadyPromo = true;
+
+  }
+
+  else {
+
+    throw new Error(
+      "Zawartość koszyka uległa zmianie. Odśwież stronę."
+    );
+
+  }
+
+  var secondProduct =
+    products.find(
+      function (product) {
+        return product.key === secondKey;
+      }
+    );
+
+  if (!firstProduct || !secondProduct) {
+    throw new Error(
+      "Nie udało się odczytać wybranych produktów."
+    );
+  }
+
+  if (firstProduct.key === secondProduct.key) {
+    throw new Error("Wybierz inny produkt.");
+  }
+
+  if (!fromResume) {
+    trackModuleEvent(
+      "duet15",
+      "click",
+      firstProduct.sourceId,
+      secondProduct.sourceId
+    );
+  }
+
+
+  /*
+  ID koszyka - odporne wykrywanie (v9).
+  */
+
+  setStatus("Sprawdzam koszyk...", false);
+
+  var cartId =
+    await resolveCartId(6000);
+
+  if (!cartId) {
+
+    console.warn(
+      "DUET15: brak ID koszyka",
+      cartIdDiagnostics()
+    );
+
+    trackModuleEvent(
+      "duet15",
+      "error_cart_id",
+      firstProduct.sourceId,
+      secondProduct.sourceId
+    );
+
+
+    /*
+    Pierwsza porażka: zapamiętujemy wybór,
+    przeładowujemy koszyk i ponawiamy automatycznie.
+    */
+
+    if (
+      !fromResume &&
+      savePending(firstProduct.key, secondProduct.key)
+    ) {
+
+      setStatus(
+        "Odświeżam koszyk i ponawiam...",
+        false
+      );
+
+      await delay(400);
+
+      PW.location.reload();
+
+      return;
+
+    }
+
+    throw new Error(
+      "Nie udało się odczytać koszyka. Odśwież stronę i spróbuj ponownie."
+    );
+
+  }
+
+  setStatus("Przygotowuję promocję...", false);
+
+  var prepared =
+    await preparePromotion(firstProduct);
+
+  var discountCode = prepared.code;
+
+
+  /*
+  Dodajemy drugi produkt w normalnej cenie.
+  */
+
+  setStatus("Dodaję wybrany produkt...", false);
+
+  await addProductToCart(
+    cartId,
+    secondProduct.sourceId
+  );
+
+
+  /*
+  Jeśli pierwszy produkt nie jest jeszcze kopią PROMO,
+  podmieniamy sourceId na promoId.
+  */
+
+  if (!firstAlreadyPromo) {
+
+    setStatus(
+      "Przygotowuję rabat na pierwszy produkt...",
+      false
+    );
+
+    await addProductToCart(
+      cartId,
+      firstProduct.promoId
+    );
+
+    setStatus(
+      "Aktualizuję pierwszy produkt...",
+      false
+    );
+
+    await removeOneNormalUnit(
+      firstLine,
+      firstProduct.sourceId
+    );
+
+    await delay(650);
+
+  }
+
+
+  /*
+  Stosujemy losowy kod D15.
+  */
+
+  setStatus("Naliczam 15% rabatu...", false);
+
+  await applyDiscountCode(discountCode);
+
+  trackModuleEvent(
+    "duet15",
+    "success",
+    firstProduct.sourceId,
+    secondProduct.sourceId
+  );
+
+  setStatus(
+    "Gotowe. 15% rabatu zostało naliczone na pierwszy produkt.",
+    false
+  );
+
+  await delay(650);
+
+  PW.location.reload();
+
+} catch (error) {
+
+  console.error(
+    "COBBO DUET15 activation:",
+    error
+  );
+
+  setStatus(
+    error.message ||
+    "Nie udało się aktywować promocji.",
+    true
+  );
+
+  Array.prototype.forEach.call(
+    buttons,
+    function (button) {
+      button.disabled = false;
+    }
+  );
+
+  clickedButton.textContent = "Dobierz";
+
+  actionBusy = false;
+
+}
+
+}
+
+/*
+
+REFRESH
+
+*/
+
+async function refreshModule() {
+
+if (refreshBusy || actionBusy || rollbackBusy) {
+  return;
+}
+
+refreshBusy = true;
+
+try {
+
+  if (!products.length) {
+
+    var data =
+      await workerJSON(
+        PRICES_URL,
+        {
+          method: "GET",
+          cache: "no-store",
+          headers: {
+            "Accept": "application/json"
+          }
+        }
+      );
+
+    products = (data.products || []).slice();
+
+    buildIndexes();
+
+  }
+
+  var lines = readCartLines();
+
+
+  /*
+  Pusty koszyk.
+  */
+
+  if (!lines.length) {
+
+    if (isDuetCode(getActiveDiscountCode())) {
+      await removeDiscountCode();
+    }
+
+    removeModule();
+
+    return;
+
+  }
+
+  var promoLines =
+    lines.filter(
+      function (line) {
+        return !!promoById[Number(line.productId)];
+      }
+    );
+
+  var normalLines =
+    lines.filter(
+      function (line) {
+        return !!sourceById[Number(line.productId)];
+      }
+    );
+
+  var activeCode = getActiveDiscountCode();
+
+
+  /*
+  ========================================================
+  ZABEZPIECZENIE
+
+  DUET15 jest poprawne tylko gdy:
+  1. istnieje dokładnie jedna pozycja PROMO,
+  2. jej ilość wynosi 1,
+  3. w koszyku jest przynajmniej jeden INNY
+     produkt z puli DUET15.
+  ========================================================
+  */
+
+  var currentPromoProduct =
+    promoLines.length === 1
+      ? promoById[Number(promoLines[0].productId)]
+      : null;
+
+  var qualifyingSecondLines =
+    normalLines.filter(
+      function (line) {
+
+        var product =
+          sourceById[Number(line.productId)];
+
+        return (
+          product &&
+          currentPromoProduct &&
+          product.key !== currentPromoProduct.key
+        );
+
+      }
+    );
+
+  var validPromoPair =
+    promoLines.length === 1 &&
+    Number(promoLines[0].quantity) === 1 &&
+    qualifyingSecondLines.length >= 1;
+
+
+  /*
+  Jeśli istnieje kopia PROMO, ale warunki promocji
+  przestały być spełnione, cofamy ją do sourceId.
+  */
+
+  if (promoLines.length && !validPromoPair) {
+
+    console.log(
+      "DUET15: brak drugiego produktu. Cofam PROMO do zwykłej wersji."
+    );
+
+    await rollbackPromoToSource(promoLines);
+
+    return;
+
+  }
+
+
+  /*
+  Aktywna promocja: PROMO + drugi produkt.
+  */
+
+  if (validPromoPair) {
+
+    var activePromoProduct =
+      promoById[Number(promoLines[0].productId)];
+
+    if (!activeCode) {
+
+      await repairPromoCodeIfNeeded(lines);
+
+      await delay(300);
+
+      activeCode = getActiveDiscountCode();
+
+    }
+
+    if (isDuetCode(activeCode)) {
+
+      renderActivePromotion(activePromoProduct);
+
+      return;
+
+    }
+
+
+    /*
+    Inny aktywny kod: nie nadpisujemy go.
+    */
+
+    removeModule();
+
+    return;
+
+  }
+
+
+  /*
+  Standardowy start:
+  dokładnie jeden zwykły produkt z promocji.
+  */
+
+  if (
+    promoLines.length === 0 &&
+    normalLines.length === 1
+  ) {
+
+    if (isDuetCode(activeCode)) {
+      await removeDiscountCode();
+    }
+
+    var firstProduct =
+      sourceById[Number(normalLines[0].productId)];
+
+    var candidates =
+      products
+        .filter(
+          function (product) {
+            return product.key !== firstProduct.key;
+          }
+        )
+        .sort(
+          function (a, b) {
+            return (
+              Number(a.regularPrice) -
+              Number(b.regularPrice)
+            );
+          }
+        );
+
+    render(firstProduct, candidates);
+
+    return;
+
+  }
+
+
+  /*
+  Bardziej złożony koszyk: nie ingerujemy.
+
+  Wyjątek: klient przyszedł z kreatora DUET15,
+  ale w koszyku są inne produkty - wyjaśniamy dlaczego
+  rabat nie został naliczony.
+  */
+
+  var pendingFromCreator = peekPending();
+
+  if (
+    pendingFromCreator &&
+    pendingFromCreator.source === "creator" &&
+    promoLines.length === 0
+  ) {
+
+    var pendingFirst =
+      products.find(
+        function (product) {
+          return product.key === pendingFromCreator.firstKey;
+        }
+      );
+
+    renderNotice(
+      "Nie mogliśmy naliczyć rabatu DUET15, bo w koszyku są też inne produkty. " +
+      "Zostaw w koszyku tylko " +
+      (pendingFirst ? shortName(pendingFirst) : "wybrane urządzenie") +
+      ", a zestaw dobierzesz w module poniżej listy produktów."
+    );
+
+    trackModuleEvent(
+      "duet15",
+      "creator_blocked",
+      pendingFirst ? pendingFirst.sourceId : 0,
+      0
+    );
+
+    clearPending();
+
+    return;
+
+  }
+
+  if (
+    PD.getElementById(ROOT_ID) &&
+    PD.getElementById(ROOT_ID).getAttribute("data-duet-mode") === "notice"
+  ) {
+    return;
+  }
+
+  removeModule();
+
+} catch (error) {
+
+  console.error("COBBO DUET15 refresh:", error);
+
+  removeModule();
+
+} finally {
+
+  refreshBusy = false;
+
+}
+
+}
+
+/*
+
+OBSERVER
+
+*/
+
+function scheduleRefresh() {
+
+clearTimeout(refreshTimer);
+
+refreshTimer =
+  setTimeout(refreshModule, 450);
+
+}
+
+function startObserver() {
+
+var target =
+  PD.querySelector(".cart-item__products-wrapper");
+
+if (!target) {
+  return;
+}
+
+var observer =
+  new MutationObserver(scheduleRefresh);
+
+observer.observe(
+  target,
+  {
+    childList: true,
+    subtree: true
+  }
+);
+
+}
+
+/*
+
+START
+
+*/
+
+startCartIdSniffer();
+
+refreshModule();
+
+startObserver();
+
+/*
+Co 2,5 s sprawdzamy, czy warunki DUET15 nadal są spełnione.
+*/
+
+setInterval(scheduleRefresh, 2500);
+
+})();
