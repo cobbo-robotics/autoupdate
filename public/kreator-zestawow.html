@@ -1,0 +1,1728 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kreator zestawów COBBO</title>
+
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      background: transparent;
+      font-family: SF Pro Display, -apple-system, BlinkMacSystemFont, Arial, sans-serif !important;
+    }
+
+    #cobbo-simple-creator,
+    #cobbo-simple-creator * {
+      box-sizing: border-box;
+      font-family: SF Pro Display, -apple-system, BlinkMacSystemFont, Arial, sans-serif !important;
+    }
+
+    #cobbo-simple-creator {
+      width: 100%;
+      margin: 0;
+      padding: 28px 14px;
+      background: linear-gradient(135deg, #f7f8fa 0%, #ffffff 58%, #f1f3f5 100%);
+      color: #111111;
+    }
+
+    #cobbo-simple-box {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 34px;
+      border: 1px solid #e4e7ec;
+      border-radius: 30px;
+      background: #ffffff;
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    #cobbo-simple-top {
+      margin: 0 0 30px 0;
+    }
+
+    #cobbo-simple-top h1 {
+      margin: 0;
+      color: #16181d;
+      font-size: 44px;
+      line-height: 1.02;
+      letter-spacing: -0.5px;
+      font-weight: 700;
+    }
+
+    #cobbo-simple-top h2 {
+      margin: 2px 0 0 0;
+      color: #111111;
+      font-size: 78px;
+      line-height: 0.98;
+      letter-spacing: -2px;
+      font-weight: 800;
+    }
+
+    #cobbo-simple-top h2 span {
+      color: #e30613;
+    }
+
+    #cobbo-simple-layout {
+      display: grid;
+      grid-template-columns: 1fr 70px 1fr;
+      gap: 22px;
+      align-items: stretch;
+      max-width: 980px;
+      margin: 0 auto 28px auto;
+    }
+
+    #cobbo-simple-plus {
+      color: #e30613;
+      font-size: 72px;
+      line-height: 1;
+      font-weight: 750;
+      text-align: center;
+      align-self: center;
+    }
+
+    #cobbo-simple-layout [data-role="slot-title"] {
+      margin: 0 0 10px 0;
+      font-size: 23px;
+      line-height: 1.1;
+      font-weight: 700;
+      color: #1c1f26;
+      text-align: center;
+    }
+
+    .cobbo-slot-card {
+      width: 100%;
+      min-height: 310px;
+      border: 0;
+      border-radius: 24px;
+      background: #f0f2f5;
+      color: #111111;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      position: relative;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, outline 0.18s ease;
+      box-shadow: inset 0 0 0 1px #e3e6eb;
+      text-align: center;
+      outline: 0 solid transparent;
+    }
+
+    .cobbo-slot-card:hover {
+      transform: translateY(-2px);
+      background: #e9edf2;
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+    }
+
+    .cobbo-slot-card[data-filled="1"] {
+      background: #ffffff;
+      border: 1px solid #d9dee7;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    .cobbo-slot-card[data-active-slot="1"] {
+      outline: 4px solid rgba(227, 6, 19, 0.24);
+      box-shadow: 0 18px 42px rgba(227, 6, 19, 0.18), inset 0 0 0 2px rgba(227, 6, 19, 0.18);
+      background: linear-gradient(180deg, #fff7f7 0%, #ffffff 100%);
+    }
+
+    .cobbo-slot-card[data-active-slot="1"]::after {
+      content: "TERAZ WYBIERZ TEN PRODUKT";
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 16px;
+      z-index: 4;
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: #e30613;
+      color: #ffffff;
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: 0.4px;
+      text-align: center;
+      box-shadow: 0 8px 18px rgba(227, 6, 19, 0.22);
+    }
+
+    .cobbo-slot-card[data-active-slot="1"] .cobbo-slot-product,
+    .cobbo-slot-card[data-active-slot="1"] .cobbo-slot-placeholder {
+      padding-top: 32px;
+    }
+
+    .cobbo-slot-card[data-pulse="1"] {
+      animation: cobboSlotPulse 1.25s ease-in-out 0s 2;
+    }
+
+    @keyframes cobboSlotPulse {
+      0% {
+        transform: scale(1);
+        box-shadow: 0 18px 42px rgba(227, 6, 19, 0.18), inset 0 0 0 2px rgba(227, 6, 19, 0.18);
+      }
+      50% {
+        transform: scale(1.025);
+        box-shadow: 0 24px 54px rgba(227, 6, 19, 0.30), inset 0 0 0 3px rgba(227, 6, 19, 0.30);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 18px 42px rgba(227, 6, 19, 0.18), inset 0 0 0 2px rgba(227, 6, 19, 0.18);
+      }
+    }
+
+    .cobbo-slot-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #8b929d;
+      font-size: 15px;
+      font-weight: 700;
+      gap: 12px;
+    }
+
+    .cobbo-slot-placeholder span {
+      width: 84px;
+      height: 84px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #a2a8b3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 70px;
+      line-height: 1;
+      font-weight: 600;
+    }
+
+    .cobbo-slot-product {
+      width: 100%;
+      text-align: center;
+    }
+
+    .cobbo-slot-image {
+      width: min(210px, 100%);
+      aspect-ratio: 1 / 1;
+      margin: 0 auto 10px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .cobbo-slot-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .cobbo-slot-product strong {
+      display: block;
+      margin: 0 0 6px 0;
+      font-size: 16px;
+      line-height: 1.2;
+      font-weight: 750;
+      color: #1c1f26;
+    }
+
+    .cobbo-slot-product span {
+      display: block;
+      color: #e30613;
+      font-size: 20px;
+      line-height: 1.15;
+      font-weight: 800;
+    }
+
+    .cobbo-slot-change {
+      display: inline-block;
+      margin-top: 13px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: #111111;
+      color: #ffffff;
+      font-size: 12px;
+      line-height: 1.1;
+      font-weight: 700;
+    }
+
+    .cobbo-slot-remove {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 999px;
+      background: #111111;
+      color: #ffffff;
+      font-size: 22px;
+      line-height: 1;
+      font-weight: 500;
+      cursor: pointer;
+      z-index: 5;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16);
+    }
+
+    #cobbo-picker {
+      display: none;
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto 28px auto;
+      border: 1px solid #e4e7ec;
+      border-radius: 26px;
+      background: #ffffff;
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    #cobbo-picker[data-open="1"] {
+      display: block;
+    }
+
+    #cobbo-picker[data-step="2"] {
+      border-color: rgba(227, 6, 19, 0.36);
+      box-shadow: 0 20px 50px rgba(227, 6, 19, 0.13);
+    }
+
+    #cobbo-picker-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 20px;
+      background: #111111;
+      color: #ffffff;
+      transition: background 0.2s ease;
+    }
+
+    #cobbo-picker[data-step="2"] #cobbo-picker-head {
+      background: linear-gradient(135deg, #e30613 0%, #111111 92%);
+    }
+
+    #cobbo-picker-title {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.15;
+      font-weight: 800;
+    }
+
+    #cobbo-picker-close {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #111111;
+      font-size: 24px;
+      line-height: 1;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #cobbo-step-notice {
+      display: none;
+      padding: 14px 18px;
+      background: linear-gradient(135deg, #fff2f2 0%, #ffffff 100%);
+      border-bottom: 1px solid rgba(227, 6, 19, 0.18);
+      color: #111111;
+      font-size: 15px;
+      line-height: 1.35;
+      font-weight: 750;
+    }
+
+    #cobbo-step-notice[data-show="1"] {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #cobbo-step-notice span {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: #e30613;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    #cobbo-category-row {
+      display: flex;
+      gap: 8px;
+      padding: 12px 14px 14px 14px;
+      background: #f6f7f9;
+      border-bottom: 1px solid #e5e7eb;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+
+    #cobbo-picker[data-step="2"] #cobbo-category-row {
+      background: #fff7f7;
+      border-bottom-color: rgba(227, 6, 19, 0.18);
+    }
+
+    #cobbo-category-row button {
+      flex: 0 0 auto;
+      min-height: 36px;
+      padding: 0 14px;
+      border: 1px solid #d9dee7;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #262b33;
+      font-size: 12px;
+      line-height: 1;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    #cobbo-category-row button[data-active="1"] {
+      background: #111111;
+      border-color: #111111;
+      color: #ffffff;
+    }
+
+    #cobbo-picker[data-step="2"] #cobbo-category-row button[data-active="1"] {
+      background: #e30613;
+      border-color: #e30613;
+      color: #ffffff;
+    }
+
+    #cobbo-product-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      padding: 18px;
+      max-height: 560px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      background: #ffffff;
+    }
+
+    .cobbo-product-tile {
+      border: 1px solid #e4e7ec;
+      border-radius: 20px;
+      background: #ffffff;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+      padding: 14px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .cobbo-product-tile:hover {
+      transform: translateY(-3px);
+      border-color: #e30613;
+      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.1);
+    }
+
+    .cobbo-product-tile-image {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto 10px auto;
+      border-radius: 16px;
+      background: #f6f7f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .cobbo-product-tile-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .cobbo-product-tile-name {
+      min-height: 42px;
+      margin: 0 0 7px 0;
+      color: #111111;
+      font-size: 13px;
+      line-height: 1.2;
+      font-weight: 750;
+    }
+
+    .cobbo-product-tile-price {
+      color: #e30613;
+      font-size: 16px;
+      line-height: 1.15;
+      font-weight: 800;
+    }
+
+    .cobbo-product-tile-action {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: #111111;
+      color: #ffffff;
+      font-size: 11px;
+      line-height: 1.1;
+      font-weight: 750;
+    }
+
+    #cobbo-picker[data-step="2"] .cobbo-product-tile-action {
+      background: #e30613;
+    }
+
+    #cobbo-simple-discount {
+      max-width: 650px;
+      margin: 0 auto 24px auto;
+      padding: 18px 22px;
+      background: #e30613;
+      color: #ffffff;
+      text-align: center;
+      font-size: 34px;
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(227, 6, 19, 0.12);
+    }
+
+    #cobbo-simple-discount span {
+      color: #ffffff;
+    }
+
+    #cobbo-simple-code-box {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 17px 24px 15px 24px;
+      border: 1px solid #e3e6eb;
+      border-radius: 999px;
+      background: #f4f5f7;
+      color: #111111;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease;
+      box-shadow: none;
+    }
+
+    #cobbo-simple-code-box:hover {
+      background: #eef1f4;
+      transform: translateY(-1px);
+    }
+
+    #cobbo-simple-code-main {
+      display: block;
+      font-size: 24px;
+      line-height: 1.1;
+      font-weight: 750;
+    }
+
+    #cobbo-simple-code-main span {
+      color: #111111;
+    }
+
+    #cobbo-simple-code-hint {
+      display: block;
+      margin-top: 4px;
+      color: #7a818c;
+      font-size: 11px;
+      line-height: 1.2;
+      font-weight: 500;
+    }
+
+    #cobbo-simple-discount[data-ready="0"],
+    #cobbo-simple-code-box[data-ready="0"],
+    #cobbo-simple-actions[data-ready="0"] {
+      display: none !important;
+    }
+
+    #cobbo-simple-message[data-state="start"] {
+      max-width: 620px;
+      margin: 22px auto 0 auto;
+      padding: 16px 22px;
+      border: 1px solid #d9d9d9;
+      border-radius: 18px;
+      background: #f7f7f7;
+      color: #333333;
+      text-align: center;
+      font-size: 15px;
+      line-height: 1.35;
+      font-weight: 600;
+    }
+
+    #cobbo-simple-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      max-width: 650px;
+      margin: 18px auto 0 auto;
+    }
+
+    #cobbo-simple-actions button {
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font-size: 14px;
+      line-height: 1.1;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    #cobbo-simple-add-bundle {
+      background: #111111;
+      color: #ffffff;
+      min-width: 240px;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+    }
+
+    #cobbo-simple-add-bundle:disabled {
+      background: #d6dbe2;
+      color: #ffffff;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    #cobbo-simple-message {
+      max-width: 650px;
+      margin: 14px auto 0 auto;
+      text-align: center;
+      color: #4c5562;
+      font-size: 14px;
+      line-height: 1.35;
+      font-weight: 500;
+    }
+
+    @media (max-width: 1040px) {
+      #cobbo-product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 860px) {
+      #cobbo-simple-box {
+        padding: 24px 16px 28px 16px;
+      }
+
+      #cobbo-simple-top h1 {
+        font-size: 32px;
+      }
+
+      #cobbo-simple-top h2 {
+        font-size: 54px;
+        letter-spacing: -2px;
+      }
+
+      #cobbo-simple-layout {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      #cobbo-simple-plus {
+        font-size: 52px;
+        transform: rotate(90deg);
+      }
+
+      #cobbo-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-height: 620px;
+      }
+
+      #cobbo-simple-discount {
+        font-size: 26px;
+      }
+
+      #cobbo-simple-actions {
+        flex-direction: column;
+      }
+
+      #cobbo-simple-actions button {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 520px) {
+      #cobbo-simple-creator {
+        padding: 10px 6px;
+      }
+
+      #cobbo-simple-box {
+        padding: 22px 14px 26px 14px;
+        border-radius: 22px;
+      }
+
+      #cobbo-simple-top h1 {
+        font-size: 28px;
+      }
+
+      #cobbo-simple-top h2 {
+        font-size: 42px;
+      }
+
+      .cobbo-slot-card {
+        min-height: 280px;
+      }
+
+      .cobbo-slot-image {
+        width: min(180px, 100%);
+      }
+
+      #cobbo-picker-title {
+        font-size: 19px;
+      }
+
+      #cobbo-step-notice {
+        font-size: 13px;
+        padding: 12px 14px;
+      }
+
+      #cobbo-product-grid {
+        grid-template-columns: 1fr;
+        max-height: 610px;
+        padding: 14px;
+      }
+
+      .cobbo-product-tile {
+        display: grid;
+        grid-template-columns: 92px 1fr;
+        gap: 12px;
+        text-align: left;
+        align-items: center;
+      }
+
+      .cobbo-product-tile-image {
+        margin: 0;
+      }
+
+      .cobbo-product-tile-name {
+        min-height: 0;
+        font-size: 13px;
+      }
+
+      #cobbo-simple-code-main {
+        font-size: 19px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="cobbo-simple-creator">
+    <div id="cobbo-simple-box">
+      <div id="cobbo-simple-top">
+        <h1>Wybierz dwa produkty.</h1>
+        <h2>Zyskaj <span>15% rabatu.</span></h2>
+      </div>
+
+      <div id="cobbo-simple-layout">
+        <div data-role="slot-wrap">
+          <div data-role="slot-title">Produkt 1</div>
+          <button id="cobbo-simple-slot-1" class="cobbo-slot-card" data-filled="0" data-active-slot="0" data-pulse="0" type="button" aria-label="Wybierz produkt 1"></button>
+        </div>
+
+        <div id="cobbo-simple-plus">+</div>
+
+        <div data-role="slot-wrap">
+          <div data-role="slot-title">Produkt 2</div>
+          <button id="cobbo-simple-slot-2" class="cobbo-slot-card" data-filled="0" data-active-slot="0" data-pulse="0" type="button" aria-label="Wybierz produkt 2"></button>
+        </div>
+      </div>
+
+      <div id="cobbo-picker" data-open="0" data-step="1">
+        <div id="cobbo-picker-head">
+          <h3 id="cobbo-picker-title">Wybierz produkt</h3>
+          <button id="cobbo-picker-close" type="button" aria-label="Zamknij">×</button>
+        </div>
+
+        <div id="cobbo-step-notice" data-show="0">
+          <span>✓</span>
+          <div id="cobbo-step-notice-text">Produkt został wybrany.</div>
+        </div>
+
+        <div id="cobbo-category-row"></div>
+        <div id="cobbo-product-grid"></div>
+      </div>
+
+      <div id="cobbo-simple-discount" data-ready="0">
+        wartość obniżki: <span id="cobbo-simple-discount-value"></span>
+      </div>
+
+      <div id="cobbo-simple-code-box" data-ready="0" role="button" tabindex="0">
+        <span id="cobbo-simple-code-main">Twój kod rabatowy: <span id="cobbo-simple-code"></span></span>
+        <span id="cobbo-simple-code-hint">przyciśnij tutaj aby skopiować kod</span>
+      </div>
+
+      <div id="cobbo-simple-actions" data-ready="0">
+        <button id="cobbo-simple-add-bundle" type="button" disabled>Dodaj zestaw do koszyka</button>
+      </div>
+
+      <div id="cobbo-simple-message" data-state="start">
+        Wybierz dwa produkty, aby zobaczyć wartość obniżki i kod rabatowy.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*
+      Kreator zestawów COBBO - wersja z Workera (rabat 15% na cały koszyk).
+      Procent 15 wpisany na stałe (musi być zgodny z DISCOUNT_PERCENT w kreator-api/src/index.js).
+      Kody rabatowe NIE są w kodzie strony: kreator pobiera kod z puli CK15 w Workerze cobbo-kreator (/api/claim).
+    */
+    var COBBO_DISCOUNT_PERCENT = Number("15") || 15;
+    var COBBO_CODE_API = "https://cobbo-kreator.biuro-technology.workers.dev/api/claim";
+    var COBBO_TOKEN_KEY = "cobbo_ck15_token";
+    var cobboSimpleTokenMemo = "";
+
+    /*
+      Identyfikator klienta: ten sam klient dostaje z puli ten sam kod
+      i nie zużywa kolejnego wydania przy zmianie produktów.
+    */
+    function cobboSimpleGetToken() {
+      if (cobboSimpleTokenMemo) return cobboSimpleTokenMemo;
+
+      try {
+        var saved = window.localStorage.getItem(COBBO_TOKEN_KEY);
+        if (saved && /^[A-Za-z0-9_-]{12,64}$/.test(saved)) {
+          cobboSimpleTokenMemo = saved;
+          return saved;
+        }
+      } catch (e) {}
+
+      var token = "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+
+      try {
+        window.localStorage.setItem(COBBO_TOKEN_KEY, token);
+      } catch (e) {}
+
+      cobboSimpleTokenMemo = token;
+      return token;
+    }
+
+    var cobboSimpleActiveSlot = 1;
+    var cobboSimpleSelected = { one: null, two: null };
+    var cobboSimpleCurrentCode = "";
+    var cobboSimpleCurrentFilter = "all";
+    var cobboSimpleProducts = [];
+    var cobboSimpleCodeRequest = 0;
+
+    var cobboSimpleCategoryOrder = [
+      "kitchen",
+      "windows",
+      "vacuum",
+      "robot",
+      "wash",
+      "pets",
+      "beauty",
+      "ironing"
+    ];
+
+    function cobboSimpleFormatPrice(value) {
+      return new Intl.NumberFormat("pl-PL", {
+        style: "currency",
+        currency: "PLN",
+        maximumFractionDigits: 2
+      }).format(Number(value || 0));
+    }
+
+    function cobboSimpleEscape(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function cobboSimpleNormalizeCategory(category) {
+      category = String(category || "").trim();
+
+      if (category === "window") {
+        return "windows";
+      }
+
+      return category;
+    }
+
+    function cobboSimpleGetCategoryOrder(category) {
+      var index = cobboSimpleCategoryOrder.indexOf(category);
+      return index === -1 ? 999 : index;
+    }
+
+    function cobboSimpleSetActiveSlotVisual() {
+      var slot1 = document.getElementById("cobbo-simple-slot-1");
+      var slot2 = document.getElementById("cobbo-simple-slot-2");
+
+      slot1.setAttribute("data-active-slot", cobboSimpleActiveSlot === 1 ? "1" : "0");
+      slot2.setAttribute("data-active-slot", cobboSimpleActiveSlot === 2 ? "1" : "0");
+    }
+
+    function cobboSimplePulseSlot(slotNumber) {
+      var slot = document.getElementById(slotNumber === 1 ? "cobbo-simple-slot-1" : "cobbo-simple-slot-2");
+
+      if (!slot) {
+        return;
+      }
+
+      slot.setAttribute("data-pulse", "0");
+
+      setTimeout(function() {
+        slot.setAttribute("data-pulse", "1");
+      }, 20);
+
+      setTimeout(function() {
+        slot.setAttribute("data-pulse", "0");
+      }, 2600);
+    }
+
+    function cobboSimpleShowNotice(text) {
+      var notice = document.getElementById("cobbo-step-notice");
+      var noticeText = document.getElementById("cobbo-step-notice-text");
+
+      noticeText.innerHTML = cobboSimpleEscape(text);
+      notice.setAttribute("data-show", "1");
+    }
+
+    function cobboSimpleHideNotice() {
+      var notice = document.getElementById("cobbo-step-notice");
+      notice.setAttribute("data-show", "0");
+    }
+
+    function cobboSimpleScrollToElement(elementId) {
+      var element = document.getElementById(elementId);
+
+      if (!element) {
+        return;
+      }
+
+      setTimeout(function() {
+        element.scrollIntoView({
+          behavior: "smooth",
+          block: "center"
+        });
+      }, 80);
+    }
+
+    function cobboSimpleNormalizeImageUrl(url) {
+      if (!url) {
+        return "";
+      }
+
+      url = String(url);
+
+      if (url.indexOf("//") === 0) {
+        return "https:" + url;
+      }
+
+      if (url.indexOf("http") === 0) {
+        return url;
+      }
+
+      if (url.indexOf("/") === 0) {
+        return "https://cobbo.pl" + url;
+      }
+
+      return url;
+    }
+
+    function cobboSimpleParseProductsPayload(payload) {
+      if (!payload) {
+        return [];
+      }
+
+      if (Array.isArray(payload)) {
+        return payload;
+      }
+
+      if (Array.isArray(payload.products)) {
+        return payload.products;
+      }
+
+      if (Array.isArray(payload.data)) {
+        return payload.data;
+      }
+
+      if (payload.products && typeof payload.products === "object") {
+        return Object.keys(payload.products).map(function(key) {
+          return payload.products[key];
+        });
+      }
+
+      if (payload.data && typeof payload.data === "object") {
+        return Object.keys(payload.data).map(function(key) {
+          return payload.data[key];
+        });
+      }
+
+      if (typeof payload === "object") {
+        var numericKeys = Object.keys(payload).filter(function(key) {
+          return /^\d+$/.test(key);
+        });
+
+        if (numericKeys.length) {
+          return numericKeys.map(function(key) {
+            return payload[key];
+          });
+        }
+      }
+
+      return [];
+    }
+
+    function cobboSimpleNormalizeWorkerProduct(raw, index) {
+      var id = Number(raw.id || raw.productId || raw.product_id || raw.key || 0);
+      var price = Number(raw.salePrice || raw.price || raw.promotionalPrice || raw.currentPrice || 0);
+      var category = cobboSimpleNormalizeCategory(raw.category || raw.categoryId || raw.categoryName || "products");
+      var categoryName = raw.categoryName || raw.category || "Produkty";
+      var image = cobboSimpleNormalizeImageUrl(raw.image || raw.img || raw.photo || raw.mainImage || "");
+      var amount = raw.amount === undefined || raw.amount === null ? null : Number(raw.amount);
+      var active = raw.active === undefined ? true : raw.active !== false;
+      var promo20Active = raw.promo20Active === undefined ? true : raw.promo20Active !== false;
+
+      if (amount !== null && amount <= 0) {
+        active = false;
+      }
+
+      return {
+        key: raw.key || id || index,
+        id: id,
+        category: category,
+        categoryName: categoryName,
+        name: raw.name || raw.title || "Produkt COBBO",
+        price: price,
+        url: raw.url || raw.productUrl || raw.link || "#",
+        image: image,
+        promo20Active: promo20Active,
+        active: active
+      };
+    }
+
+    function cobboSimpleSortProducts(result) {
+      result.sort(function(a, b) {
+        var orderA = cobboSimpleGetCategoryOrder(a.category);
+        var orderB = cobboSimpleGetCategoryOrder(b.category);
+
+        if (orderA !== orderB) return orderA - orderB;
+
+        return String(a.name).localeCompare(String(b.name), "pl");
+      });
+
+      return result;
+    }
+
+    function cobboSimpleBuildProductsFromWorkerPayload(payload) {
+      var rawProducts = cobboSimpleParseProductsPayload(payload);
+      var result = [];
+
+      for (var i = 0; i < rawProducts.length; i++) {
+        var product = cobboSimpleNormalizeWorkerProduct(rawProducts[i], i);
+
+        if (!product.id) continue;
+        if (!product.price) continue;
+        if (product.active === false) continue;
+        if (product.promo20Active === false) continue;
+
+        result.push(product);
+      }
+
+      return cobboSimpleSortProducts(result);
+    }
+
+    function cobboSimpleLoadPriceData(callback) {
+      var workerUrl = "https://cobbo-promo-products.biuro-technology.workers.dev/products";
+
+      fetch(workerUrl, {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          "accept": "application/json"
+        }
+      })
+      .then(function(response) {
+        if (!response.ok) {
+          throw new Error("Błąd Workera produktów: " + response.status);
+        }
+
+        return response.json();
+      })
+      .then(function(payload) {
+        cobboSimpleProducts = cobboSimpleBuildProductsFromWorkerPayload(payload);
+
+        if (!cobboSimpleProducts.length) {
+          throw new Error("Worker nie zwrócił produktów.");
+        }
+
+        callback();
+      })
+      .catch(function() {
+        cobboSimpleLoadFallbackPriceData(callback);
+      });
+    }
+
+    function cobboSimpleLoadFallbackPriceData(callback) {
+      if (window.COBBO_PRODUCTS && window.COBBO_PRICE) {
+        cobboSimpleProducts = cobboSimpleBuildProductsFromPriceData();
+        callback();
+        return;
+      }
+
+      var script = document.createElement("script");
+      script.src = "https://cobbo.pl/upload/cobbo/cobbo-price-data-v2.js?v=" + new Date().getTime();
+
+      script.onload = function () {
+        cobboSimpleProducts = cobboSimpleBuildProductsFromPriceData();
+        callback();
+      };
+
+      script.onerror = function () {
+        var message = document.getElementById("cobbo-simple-message");
+
+        if (message) {
+          message.removeAttribute("data-state");
+          message.innerHTML = "Nie udało się załadować bazy produktów.";
+        }
+      };
+
+      document.head.appendChild(script);
+    }
+
+    function cobboSimpleBuildProductsFromPriceData() {
+      var result = [];
+      var products = window.COBBO_PRODUCTS || {};
+
+      for (var key in products) {
+        if (!products.hasOwnProperty(key)) continue;
+
+        var product = products[key];
+
+        if (product.active === false) continue;
+        if (product.promo20Active === false) continue;
+        if (!product.id) continue;
+
+        var price = 0;
+
+        if (window.COBBO_PRICE && typeof window.COBBO_PRICE.getCreatorBasePrice === "function") {
+          price = window.COBBO_PRICE.getCreatorBasePrice(key);
+        }
+
+        if (!price && window.COBBO_PRICE && typeof window.COBBO_PRICE.getSalePrice === "function") {
+          price = window.COBBO_PRICE.getSalePrice(key);
+        }
+
+        if (!price) {
+          price = Number(product.salePrice || product.price || product.catalogPrice || 0);
+        }
+
+        if (!price) continue;
+
+        result.push({
+          key: key,
+          id: product.id,
+          category: cobboSimpleNormalizeCategory(product.category),
+          categoryName: product.categoryName || product.category || "Produkty",
+          name: product.name || "Produkt COBBO",
+          price: Number(price),
+          url: product.url || "#",
+          image: product.image || product.img || "",
+          promo20Active: product.promo20Active !== false,
+          active: product.active !== false
+        });
+      }
+
+      return cobboSimpleSortProducts(result);
+    }
+
+    /*
+      Kod rabatowy z puli CK15 w Workerze (każdy kod wydawany najwyżej 2 razy).
+    */
+    function cobboSimpleFetchCode(product1, product2, total) {
+      return fetch(COBBO_CODE_API, {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "accept": "application/json",
+          "content-type": "application/json"
+        },
+        body: JSON.stringify({
+          token: cobboSimpleGetToken(),
+          ids: [Number(product1.id), Number(product2.id)],
+          total: total
+        })
+      })
+      .then(function(response) {
+        return response.json();
+      })
+      .then(function(data) {
+        if (!data || !data.ok) {
+          throw new Error((data && data.error) || "Brak kodu.");
+        }
+
+        return data;
+      });
+    }
+
+    function cobboSimpleGetProductById(productId) {
+      for (var i = 0; i < cobboSimpleProducts.length; i++) {
+        if (Number(cobboSimpleProducts[i].id) === Number(productId)) {
+          return cobboSimpleProducts[i];
+        }
+      }
+
+      return null;
+    }
+
+    function cobboSimpleGetSelectedTotal() {
+      var total = 0;
+
+      if (cobboSimpleSelected.one) {
+        total += Number(cobboSimpleSelected.one.price || 0);
+      }
+
+      if (cobboSimpleSelected.two) {
+        total += Number(cobboSimpleSelected.two.price || 0);
+      }
+
+      return total;
+    }
+
+    function cobboSimpleRenderSlot(slotNumber) {
+      var slot = document.getElementById(slotNumber === 1 ? "cobbo-simple-slot-1" : "cobbo-simple-slot-2");
+      var product = slotNumber === 1 ? cobboSimpleSelected.one : cobboSimpleSelected.two;
+
+      if (!product) {
+        slot.setAttribute("data-filled", "0");
+        slot.innerHTML =
+          '<div class="cobbo-slot-placeholder">' +
+            '<span>+</span>' +
+            'Wybierz urządzenie' +
+          '</div>';
+
+        return;
+      }
+
+      slot.setAttribute("data-filled", "1");
+      slot.innerHTML =
+        '<button class="cobbo-slot-remove" type="button" aria-label="Usuń produkt">×</button>' +
+        '<div class="cobbo-slot-product">' +
+          '<div class="cobbo-slot-image"><img src="' + cobboSimpleEscape(product.image) + '" alt="' + cobboSimpleEscape(product.name) + '"></div>' +
+          '<strong>' + cobboSimpleEscape(product.name) + '</strong>' +
+          '<span>' + cobboSimpleFormatPrice(product.price) + '</span>' +
+          '<div class="cobbo-slot-change">Zmień produkt</div>' +
+        '</div>';
+    }
+
+    function cobboSimpleOpenPicker(slotNumber, scrollToPicker) {
+      cobboSimpleActiveSlot = slotNumber;
+
+      var picker = document.getElementById("cobbo-picker");
+      var title = document.getElementById("cobbo-picker-title");
+
+      title.innerHTML = slotNumber === 2 ? "Krok 2 z 2: wybierz drugie urządzenie" : "Krok 1 z 2: wybierz pierwsze urządzenie";
+      picker.setAttribute("data-open", "1");
+      picker.setAttribute("data-step", String(slotNumber));
+
+      if (slotNumber === 2 && cobboSimpleSelected.one && !cobboSimpleSelected.two) {
+        cobboSimpleShowNotice("Produkt 1 został wybrany. Teraz wybierz drugie urządzenie z listy poniżej.");
+      } else {
+        cobboSimpleHideNotice();
+      }
+
+      cobboSimpleRenderCategories();
+      cobboSimpleRenderProductGrid(cobboSimpleCurrentFilter);
+      cobboSimpleSetActiveSlotVisual();
+
+      if (scrollToPicker !== false) {
+        setTimeout(function() {
+          picker.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+          });
+        }, 50);
+      }
+    }
+
+    function cobboSimpleClosePicker() {
+      document.getElementById("cobbo-picker").setAttribute("data-open", "0");
+      document.getElementById("cobbo-picker").setAttribute("data-step", "1");
+      cobboSimpleHideNotice();
+
+      document.getElementById("cobbo-simple-slot-1").setAttribute("data-active-slot", "0");
+      document.getElementById("cobbo-simple-slot-2").setAttribute("data-active-slot", "0");
+    }
+
+    function cobboSimpleRenderCategories() {
+      var row = document.getElementById("cobbo-category-row");
+      var categoryMap = {};
+      var cats = [{ id: "all", name: "Wszystkie" }];
+
+      for (var i = 0; i < cobboSimpleProducts.length; i++) {
+        var product = cobboSimpleProducts[i];
+
+        if (!categoryMap[product.category]) {
+          categoryMap[product.category] = product.categoryName || product.category;
+        }
+      }
+
+      var categoryIds = [];
+
+      for (var categoryId in categoryMap) {
+        if (categoryMap.hasOwnProperty(categoryId)) {
+          categoryIds.push(categoryId);
+        }
+      }
+
+      categoryIds.sort(function(a, b) {
+        return cobboSimpleGetCategoryOrder(a) - cobboSimpleGetCategoryOrder(b);
+      });
+
+      for (var c = 0; c < categoryIds.length; c++) {
+        cats.push({
+          id: categoryIds[c],
+          name: categoryMap[categoryIds[c]]
+        });
+      }
+
+      row.innerHTML = "";
+
+      for (var j = 0; j < cats.length; j++) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("data-filter", cats[j].id);
+        button.setAttribute("data-active", cats[j].id === cobboSimpleCurrentFilter ? "1" : "0");
+        button.innerHTML = cobboSimpleEscape(cats[j].name);
+
+        button.onclick = function() {
+          cobboSimpleCurrentFilter = this.getAttribute("data-filter");
+          cobboSimpleRenderCategories();
+          cobboSimpleRenderProductGrid(cobboSimpleCurrentFilter);
+        };
+
+        row.appendChild(button);
+      }
+    }
+
+    function cobboSimpleRenderProductGrid(filter) {
+      var grid = document.getElementById("cobbo-product-grid");
+      grid.innerHTML = "";
+
+      for (var i = 0; i < cobboSimpleProducts.length; i++) {
+        var product = cobboSimpleProducts[i];
+
+        if (product.active === false) continue;
+        if (product.promo20Active === false) continue;
+
+        if (filter && filter !== "all" && product.category !== filter) {
+          continue;
+        }
+
+        var tile = document.createElement("button");
+        tile.type = "button";
+        tile.className = "cobbo-product-tile";
+        tile.setAttribute("data-id", product.id);
+
+        tile.innerHTML =
+          '<div class="cobbo-product-tile-image">' +
+            '<img src="' + cobboSimpleEscape(product.image) + '" alt="' + cobboSimpleEscape(product.name) + '">' +
+          '</div>' +
+          '<div>' +
+            '<div class="cobbo-product-tile-name">' + cobboSimpleEscape(product.name) + '</div>' +
+            '<div class="cobbo-product-tile-price">' + cobboSimpleFormatPrice(product.price) + '</div>' +
+            '<div class="cobbo-product-tile-action">Wybierz</div>' +
+          '</div>';
+
+        tile.onclick = function() {
+          var product = cobboSimpleGetProductById(this.getAttribute("data-id"));
+
+          if (!product) return;
+
+          if (cobboSimpleActiveSlot === 1) {
+            cobboSimpleSelected.one = product;
+            document.getElementById("cobbo-simple-add-bundle").innerHTML = "Dodaj zestaw do koszyka";
+            cobboSimpleRenderAll();
+
+            if (!cobboSimpleSelected.two) {
+              cobboSimpleOpenPicker(2, false);
+              cobboSimplePulseSlot(2);
+              return;
+            }
+
+            cobboSimpleClosePicker();
+            cobboSimpleScrollToElement("cobbo-simple-slot-2");
+            return;
+          }
+
+          cobboSimpleSelected.two = product;
+          document.getElementById("cobbo-simple-add-bundle").innerHTML = "Dodaj zestaw do koszyka";
+          cobboSimpleRenderAll();
+          cobboSimpleClosePicker();
+
+          if (cobboSimpleSelected.one && cobboSimpleSelected.two) {
+            cobboSimpleScrollToElement("cobbo-simple-discount");
+          }
+        };
+
+        grid.appendChild(tile);
+      }
+
+      grid.scrollTop = 0;
+    }
+
+    function cobboSimpleUpdateSummary() {
+      var discountBox = document.getElementById("cobbo-simple-discount");
+      var discountValue = document.getElementById("cobbo-simple-discount-value");
+      var codeWrap = document.getElementById("cobbo-simple-code-box");
+      var codeBox = document.getElementById("cobbo-simple-code");
+      var actions = document.getElementById("cobbo-simple-actions");
+      var message = document.getElementById("cobbo-simple-message");
+      var addButton = document.getElementById("cobbo-simple-add-bundle");
+      var total = cobboSimpleGetSelectedTotal();
+      var requestId = ++cobboSimpleCodeRequest;
+
+      cobboSimpleCurrentCode = "";
+
+      if (!cobboSimpleSelected.one || !cobboSimpleSelected.two) {
+        discountValue.innerHTML = "";
+        codeBox.innerHTML = "";
+        discountBox.setAttribute("data-ready", "0");
+        codeWrap.setAttribute("data-ready", "0");
+        actions.setAttribute("data-ready", "0");
+        addButton.disabled = true;
+        message.setAttribute("data-state", "start");
+        message.innerHTML = "Wybierz dwa produkty, aby zobaczyć wartość obniżki i kod rabatowy.";
+        return;
+      }
+
+      var factor = COBBO_DISCOUNT_PERCENT / 100;
+
+      discountValue.innerHTML = cobboSimpleFormatPrice(total * factor);
+      codeBox.innerHTML = "pobieram...";
+      discountBox.setAttribute("data-ready", "1");
+      codeWrap.setAttribute("data-ready", "1");
+      actions.setAttribute("data-ready", "1");
+      addButton.disabled = true;
+      message.removeAttribute("data-state");
+      message.innerHTML = "Wartość zestawu: " + cobboSimpleFormatPrice(total) + ". Cena po rabacie: " + cobboSimpleFormatPrice(total * (1 - factor)) + ".";
+
+      cobboSimpleFetchCode(cobboSimpleSelected.one, cobboSimpleSelected.two, total)
+        .then(function(data) {
+          if (requestId !== cobboSimpleCodeRequest) return;
+
+          var code = String(data.code || "");
+          cobboSimpleCurrentCode = code;
+
+          codeBox.innerHTML = code ? cobboSimpleEscape(code) : "BRAK KODU";
+          actions.setAttribute("data-ready", code ? "1" : "0");
+          addButton.disabled = !code;
+
+          if (!code) {
+            message.innerHTML = "Nie udało się pobrać kodu rabatowego.";
+          }
+        })
+        .catch(function(error) {
+          if (requestId !== cobboSimpleCodeRequest) return;
+
+          console.log(error);
+          discountBox.setAttribute("data-ready", "0");
+          codeWrap.setAttribute("data-ready", "0");
+          codeBox.innerHTML = "BRAK KODU";
+          actions.setAttribute("data-ready", "0");
+          addButton.disabled = true;
+          message.innerHTML = cobboSimpleEscape(
+            (error && error.message) || "Nie udało się pobrać kodu rabatowego. Odśwież stronę i spróbuj ponownie."
+          );
+        });
+    }
+
+    function cobboSimpleRenderAll() {
+      cobboSimpleRenderSlot(1);
+      cobboSimpleRenderSlot(2);
+      cobboSimpleUpdateSummary();
+      cobboSimpleSetActiveSlotVisual();
+    }
+
+    function cobboSimpleCopyCode() {
+      var message = document.getElementById("cobbo-simple-message");
+
+      if (!cobboSimpleCurrentCode) {
+        message.innerHTML = "Najpierw wybierz dwa produkty, aby wygenerować kod.";
+        return;
+      }
+
+      function copied() {
+        message.innerHTML = "Kod " + cobboSimpleEscape(cobboSimpleCurrentCode) + " został skopiowany.";
+      }
+
+      function legacyCopy() {
+        var input = document.createElement("input");
+        input.value = cobboSimpleCurrentCode;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand("copy");
+        document.body.removeChild(input);
+        copied();
+      }
+
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(cobboSimpleCurrentCode).then(copied, legacyCopy);
+      } else {
+        legacyCopy();
+      }
+    }
+
+    function cobboSimpleCreateFallbackPanel() {
+      var existing = document.getElementById("cobbo-simple-fallback-panel");
+
+      if (existing) {
+        return existing;
+      }
+
+      var message = document.getElementById("cobbo-simple-message");
+      var panel = document.createElement("div");
+      panel.id = "cobbo-simple-fallback-panel";
+      panel.style.display = "none";
+      panel.style.maxWidth = "650px";
+      panel.style.margin = "14px auto 0 auto";
+      panel.style.padding = "14px";
+      panel.style.border = "1px solid rgba(227, 6, 19, 0.22)";
+      panel.style.borderRadius = "18px";
+      panel.style.background = "#fff7f7";
+      panel.style.textAlign = "center";
+
+      if (message && message.parentNode) {
+        message.parentNode.insertBefore(panel, message.nextSibling);
+      }
+
+      return panel;
+    }
+
+    function cobboSimpleHideFallbackPanel() {
+      var panel = document.getElementById("cobbo-simple-fallback-panel");
+
+      if (panel) {
+        panel.style.display = "none";
+        panel.innerHTML = "";
+      }
+    }
+
+    function cobboSimpleShowManualFallback() {
+      var panel = cobboSimpleCreateFallbackPanel();
+      var product1 = cobboSimpleSelected.one;
+      var product2 = cobboSimpleSelected.two;
+      var code = cobboSimpleCurrentCode;
+
+      if (!panel || !product1 || !product2) {
+        return;
+      }
+
+      panel.style.display = "block";
+      panel.innerHTML =
+        '<div style="font-size:15px; line-height:1.35; font-weight:750; color:#111111; margin-bottom:10px;">Nie udało się dodać zestawu automatycznie.</div>' +
+        '<div style="font-size:13px; line-height:1.35; font-weight:500; color:#4c5562; margin-bottom:12px;">Kod został przygotowany. Otwórz oba produkty, dodaj je ręcznie do koszyka i wklej kod rabatowy w koszyku.</div>' +
+        '<button id="cobbo-simple-fallback-copy" type="button" style="width:100%; border:0; border-radius:999px; padding:13px 18px; background:#111111; color:#ffffff; font-size:14px; line-height:1.1; font-weight:750; cursor:pointer; margin-bottom:9px;">Skopiuj kod: ' + cobboSimpleEscape(code) + '</button>' +
+        '<a href="' + cobboSimpleEscape(product1.url) + '" target="_top" style="display:block; border-radius:999px; padding:13px 18px; background:#ffffff; color:#111111; border:1px solid #e4e7ec; text-decoration:none; font-size:13px; line-height:1.1; font-weight:750; margin-bottom:9px;">Otwórz produkt 1</a>' +
+        '<a href="' + cobboSimpleEscape(product2.url) + '" target="_top" style="display:block; border-radius:999px; padding:13px 18px; background:#ffffff; color:#111111; border:1px solid #e4e7ec; text-decoration:none; font-size:13px; line-height:1.1; font-weight:750; margin-bottom:9px;">Otwórz produkt 2</a>' +
+        '<a href="https://cobbo.pl/cart/" target="_top" style="display:block; border-radius:999px; padding:13px 18px; background:#e30613; color:#ffffff; text-decoration:none; font-size:13px; line-height:1.1; font-weight:750;">Przejdź do koszyka</a>';
+
+      var copyButton = document.getElementById("cobbo-simple-fallback-copy");
+
+      if (copyButton) {
+        copyButton.onclick = function() {
+          cobboSimpleCopyCode();
+          copyButton.innerHTML = "Kod został skopiowany";
+        };
+      }
+
+      cobboSimpleCopyCode();
+    }
+
+    function cobboSimpleMakeBridgeRequestId() {
+      return "cobbo_bundle_" + Date.now() + "_" + Math.random().toString(16).slice(2);
+    }
+
+    function cobboSimpleSendBundleToBridge(items, code) {
+      return new Promise(function(resolve, reject) {
+        if (!window.parent || window.parent === window) {
+          reject(new Error("Kreator nie jest osadzony w stronie sklepu."));
+          return;
+        }
+
+        var requestId = cobboSimpleMakeBridgeRequestId();
+        var targetOrigin = "https://cobbo.pl";
+        var received = false;
+        var quickTimer = null;
+        var finalTimer = null;
+        var message = document.getElementById("cobbo-simple-message");
+
+        function cleanup() {
+          window.removeEventListener("message", onMessage);
+          clearTimeout(quickTimer);
+          clearTimeout(finalTimer);
+        }
+
+        function onMessage(event) {
+          var data = event.data || {};
+
+          if (!data || data.type !== "COBBO_CART_BRIDGE_STATUS" || data.requestId !== requestId) {
+            return;
+          }
+
+          if (event.origin !== "https://cobbo.pl") {
+            return;
+          }
+
+          if (data.status === "received") {
+            received = true;
+            if (message && data.message) {
+              message.innerHTML = cobboSimpleEscape(data.message);
+            }
+            return;
+          }
+
+          if (data.status === "progress") {
+            if (message && data.message) {
+              message.innerHTML = cobboSimpleEscape(data.message);
+            }
+            return;
+          }
+
+          if (data.status === "success") {
+            cleanup();
+            resolve(data);
+            return;
+          }
+
+          if (data.status === "error") {
+            cleanup();
+            reject(new Error(data.message || "Nie udało się dodać zestawu."));
+          }
+        }
+
+        window.addEventListener("message", onMessage);
+
+        quickTimer = setTimeout(function() {
+          if (!received) {
+            cleanup();
+            reject(new Error("Brak odpowiedzi globalnego skryptu koszyka."));
+          }
+        }, 2800);
+
+        finalTimer = setTimeout(function() {
+          cleanup();
+          reject(new Error("Przekroczono czas dodawania zestawu."));
+        }, 52000);
+
+        window.parent.postMessage({
+          type: "COBBO_ADD_BUNDLE_TO_CART",
+          requestId: requestId,
+          code: code,
+          redirectToCart: true,
+          items: items
+        }, targetOrigin);
+      });
+    }
+
+    function cobboSimpleAddBundleToCart() {
+      var button = document.getElementById("cobbo-simple-add-bundle");
+      var message = document.getElementById("cobbo-simple-message");
+
+      if (!cobboSimpleSelected.one || !cobboSimpleSelected.two || !cobboSimpleCurrentCode) {
+        message.innerHTML = "Najpierw wybierz dwa produkty i skopiuj kod.";
+        return;
+      }
+
+      var product1 = cobboSimpleSelected.one;
+      var product2 = cobboSimpleSelected.two;
+      var code = cobboSimpleCurrentCode;
+
+      var items = [
+        {
+          productId: Number(product1.id),
+          quantity: 1,
+          url: product1.url,
+          name: product1.name
+        },
+        {
+          productId: Number(product2.id),
+          quantity: 1,
+          url: product2.url,
+          name: product2.name
+        }
+      ];
+
+      cobboSimpleHideFallbackPanel();
+      button.disabled = true;
+      button.innerHTML = "Dodaję zestaw...";
+      message.innerHTML = "Kopiujemy kod i przekazujemy zestaw do koszyka sklepu...";
+
+      try {
+        cobboSimpleCopyCode();
+      } catch (e) {}
+
+      cobboSimpleSendBundleToBridge(items, code)
+        .then(function() {
+          button.innerHTML = "Zestaw dodany";
+          message.innerHTML = "Zestaw został dodany do koszyka. Przenosimy Cię do koszyka...";
+        })
+        .catch(function(error) {
+          console.log(error);
+          button.disabled = false;
+          button.innerHTML = "Dodaj zestaw do koszyka";
+          message.innerHTML = "Nie udało się dodać zestawu automatycznie. Użyj bezpiecznej ścieżki ręcznej poniżej.";
+          cobboSimpleShowManualFallback();
+        });
+    }
+
+    document.getElementById("cobbo-simple-slot-1").addEventListener("click", function(event) {
+      if (event.target && event.target.classList && event.target.classList.contains("cobbo-slot-remove")) {
+        event.stopPropagation();
+        cobboSimpleSelected.one = null;
+        cobboSimpleHideNotice();
+        cobboSimpleRenderAll();
+        return;
+      }
+
+      cobboSimpleOpenPicker(1, true);
+    });
+
+    document.getElementById("cobbo-simple-slot-2").addEventListener("click", function(event) {
+      if (event.target && event.target.classList && event.target.classList.contains("cobbo-slot-remove")) {
+        event.stopPropagation();
+        cobboSimpleSelected.two = null;
+        cobboSimpleHideNotice();
+        cobboSimpleRenderAll();
+        return;
+      }
+
+      cobboSimpleOpenPicker(2, true);
+    });
+
+    document.getElementById("cobbo-picker-close").onclick = function() {
+      cobboSimpleClosePicker();
+    };
+
+    document.getElementById("cobbo-simple-code-box").onclick = function() {
+      cobboSimpleCopyCode();
+    };
+
+    document.getElementById("cobbo-simple-code-box").onkeydown = function(event) {
+      if (event.key === "Enter" || event.key === " ") {
+        cobboSimpleCopyCode();
+      }
+    };
+
+    document.getElementById("cobbo-simple-add-bundle").onclick = function() {
+      cobboSimpleAddBundleToCart();
+    };
+
+    cobboSimpleLoadPriceData(function() {
+      cobboSimpleRenderAll();
+    });
+  </script>
+</body>
+</html>

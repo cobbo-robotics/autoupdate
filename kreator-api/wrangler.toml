@@ -1,0 +1,19 @@
+# Worker "cobbo-kreator": pula kodów CK15 dla kreatora zestawów i koszyka.
+# W Cloudflare: Import a repository -> autoupdate -> Root directory: kreator-api
+name = "cobbo-kreator"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Pula kodów CK15 (liczniki wydań) - Durable Object z SQLite (dostępny też w planie Free)
+[[durable_objects.bindings]]
+name = "CODE_POOL"
+class_name = "CodePool"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CodePool"]
+
+# Hasło do /admin/stats: sekret ADMIN_KEY
+# (Worker -> Settings -> Variables and Secrets -> Add -> Secret).
+# Opcjonalnie EXTRA_ORIGINS: dodatkowe adresy stron z kreatorem, po przecinku
+# (np. własna domena Workera autoupdate).
