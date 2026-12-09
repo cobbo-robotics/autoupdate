@@ -173,151 +173,151 @@
   var META = {
 
     "lf90": {
-      shortName: "COBBO LF90 PRIME",
+      shortName: "Robot sprzątający COBBO LF90 PRIME",
       image:
         "https://cobbo.pl/images/cobbo/7000-8000/Robot-odkurzajaco-mopujacy-COBBO-LF90-PRIME_%5B7023%5D_480.jpg"
     },
 
     "gt1": {
-      shortName: "COBBO Aquelo",
+      shortName: "Mop elektryczny COBBO Aquelo",
       image:
         "https://cobbo.pl/upload/cobbo/images/czyste-min/aquelo-clean.webp"
     },
 
     "gt2": {
-      shortName: "COBBO Aquelo PRO",
+      shortName: "Mop elektryczny COBBO Aquelo PRO",
       image:
         "https://cobbo.pl/upload/cobbo/images/czyste-min/aquelo-pro-clean.webp"
     },
 
     "smartfry360": {
-      shortName: "SMART FRY 360 AI",
+      shortName: "Frytkownica beztłuszczowa SMART FRY 360 AI",
       image:
         "https://cobbo.pl/upload/cobbo/images/czyste-min/min-airfry.webp"
     },
 
     "k1": {
-      shortName: "Kuweta K1",
+      shortName: "Kuweta samo-opróżniająca K1",
       image:
         "https://cobbo.pl/upload/cobbo/images/czyste-min/k1-clean.webp"
     },
 
     "k2": {
-      shortName: "Kuweta K2",
+      shortName: "Kuweta samo-opróżniająca K2",
       image:
         "https://cobbo.pl/upload/cobbo/images/czyste-min/k2-clean.webp"
     },
 
     "ultra-steam-uv": {
-      shortName: "ULTRA STEAM UV",
+      shortName: "Odkurzacz pionowy ULTRA STEAM UV",
       image:
         "https://cobbo.pl/images/cobbo/4000-5000/Odkurzacz-pionowy-z-funkcja-pary-COBBO-ULTRA-STEAM-UV_%5B4577%5D_480.jpg"
     },
 
     "g7": {
-      shortName: "COBBO G7",
+      shortName: "Odkurzacz pionowy COBBO G7",
       image:
         "https://cobbo.pl/images/cobbo/4000-5000/Odkurzacz-pionowy-bezprzewodowy-COBBO-G7_%5B4357%5D_480.jpg"
     },
 
     "g7-pro": {
-      shortName: "COBBO G7 PRO",
+      shortName: "Odkurzacz pionowy ze stacją COBBO G7 PRO",
       image:
         "https://cobbo.pl/images/cobbo/4000-5000/Odkurzacz-pionowy-bezprzewodowy-COBBO-G7-PRO_%5B4358%5D_480.jpg"
     },
 
     "m5-vapor": {
-      shortName: "M5 VAPOR+",
+      shortName: "Odkurzacz piorący M5 VAPOR+",
       image:
         "https://cobbo.pl/upload/cobbo/images/czyste-min/vapor-clean.webp"
     },
 
     "steam-compact": {
-      shortName: "Steam One COMPACT 32”",
+      shortName: "Prasowalnica parowa Steam One COMPACT 32”",
       image:
         "https://cobbo.pl/create_size_image.php?img=images/cobbo/6000-7000/Prasowalnica-parowa-COBBO-Steam-One-COMPACT-32-15_[6609]_600.jpg"
     },
 
     "steam-pro": {
-      shortName: "Steam One PRO 40”",
+      shortName: "Prasowalnica parowa Steam One PRO 40”",
       image:
         "https://cobbo.pl/create_size_image.php?img=images/cobbo/6000-7000/Prasowalnica-parowa-COBBO-Steam-One-PRO-40-15_[6616]_600.jpg"
     },
 
     "e6-pro": {
-      shortName: "COBBO e6 PRO",
+      shortName: "Robot do mycia okien COBBO e6 PRO",
       image:
         "https://cobbo.pl/upload/cobbo/images/czyste-min/min-gwarancja2.png"
     },
 
     "e6-slim": {
-      shortName: "COBBO e6 Slim",
+      shortName: "Robot do mycia okien OBBO e6 Slim",
       image:
         "https://cobbo.pl/images/cobbo/3000-4000/Robot-do-mycia-okien-COBBO-e6-slim_%5B3646%5D_480.jpg"
     },
 
     "i5": {
-      shortName: "COBBO i5",
+      shortName: "Robot do mycia okien COBBO i5",
       image:
         "https://cobbo.pl/images/cobbo/2000-3000/Robot-do-mycia-okien-COBBO-i5_%5B2513%5D_480.jpg"
     },
 
     "i6": {
-      shortName: "COBBO i6",
+      shortName: "Robot do mycia okien ze stacją COBBO i6",
       image:
         "https://cobbo.pl/upload/cobbo/images/czyste-min/172853127140517af577e.jpg"
     },
 
     "q6": {
-      shortName: "COBBO Q6",
+      shortName: "Robot do mycia okien COBBO Q6",
       image:
         "https://cobbo.pl/images/cobbo/4000-5000/Robot-do-mycia-okien-COBBO-Q6_%5B4554%5D_480.jpg"
     },
 
     "q6-pro": {
-      shortName: "COBBO Q6 PRO",
+      shortName: "Robot do mycia okien COBBO Q6 PRO",
       image:
         "https://cobbo.pl/upload/cobbo/images/czyste-min/min1(1).png"
     },
 
     "7-black-pro": {
-      shortName: "COBBO 7 Black PRO",
+      shortName: "Robot kuchenny COBBO 7 Black PRO",
       image:
         "https://cobbo.pl/images/cobbo/5000-6000/Robot-kuchenny-COBBO-7-Black-PRO_%5B5596%5D_480.jpg"
     },
 
     "7-smart-i": {
-      shortName: "COBBO 7 Smart-i",
+      shortName: "Robot kuchenny COBBO 7 Smart-i",
       image:
         "https://cobbo.pl/images/cobbo/5000-6000/Robot-kuchenny-COBBO-7-Smart-i_%5B5701%5D_480.jpg"
     },
 
     "pro28-elite": {
-      shortName: "PRO 28 ELITE",
+      shortName: "Robot sprzątajacy PRO 28 ELITE",
       image:
         "https://cobbo.pl/images/cobbo/6000-7000/Robot-odkurzajaco-mopujacy-COBBO-PRO-28-ELITE_%5B6214%5D_480.jpg"
     },
 
     "h7": {
-      shortName: "H7 AI Plasma Silk",
+      shortName: "Suszarka jonizująca H7 AI Plasma Silk",
       image:
         "https://cobbo.pl/upload/cobbo/images/czyste-min/h7-clean.webp"
     },
 
     "d9": {
-      shortName: "D9 SUPREME 9w1",
+      shortName: "Suszarko-lokówka D9 SUPREME 9w1",
       image:
         "https://cobbo.pl/images/cobbo/6000-7000/Suszarka-wielofunkcyjna-9w1-COBBO-D9-SUPREME_%5B6277%5D_480.jpg"
     },
 
     "s4": {
-      shortName: "S4 ProAir",
+      shortName: "Prostownica powietrzna S4 ProAir",
       image:
         "https://cobbo.pl/upload/cobbo/images/czyste-min/min-s4-clean.webp"
     },
 
     "TP7": {
-      shortName: "COBBO 7",
+      shortName: "Robot kuchenny COBBO 7",
       image:
         "https://cobbo.pl/create_size_image.php?img=images/cobbo/1000-2000/Robot-kuchenny-COBBO-7_[1778]_600.jpg"
     }
