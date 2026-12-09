@@ -301,7 +301,7 @@
     "h7": {
       shortName: "H7 AI Plasma Silk",
       image:
-        "https://cobbo.pl/create_size_image.php?img=images/cobbo/6000-7000/Suszarka-z-technologia-plazmy-COBBO-H7-AI-Plasma-Silk-15_[6681]_600.jpg"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/h7-clean.webp"
     },
 
     "d9": {
