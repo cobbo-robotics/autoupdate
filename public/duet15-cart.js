@@ -3,7 +3,7 @@
 
   /*
   ============================================================
-  COBBO DUET15 - MODUŁ KOSZYKOWY v9.4 (WYBÓR: DUET20 ALBO -15% NA KOSZYK)
+  COBBO DUET15 - MODUŁ KOSZYKOWY v9.5 (WYBÓR: DUET20 ALBO -15% NA KOSZYK)
   ============================================================
 
   MECHANIZM:
@@ -67,6 +67,16 @@
     Koszyk zmienia się dopiero po wyborze karty.
     Kod CK15 jest zdejmowany, gdy w koszyku zostaje
     jedna sztuka jednego produktu.
+
+  NOWOŚĆ v9.5 - CZYTELNIEJSZY WYBÓR:
+
+    nagłówek "oszczędź do X zł" (najlepsza para),
+    dwa kafelki rabatu od razu nad karuzelą
+    (domyślnie korzystniejszy), na każdej karcie
+    kwota oszczędności dla wybranego rabatu,
+    "Dobierz" od razu uruchamia wybraną opcję.
+    Przy -15% karty poniżej progu 800 zł są wyłączone
+    z informacją, ile brakuje.
 
   UWAGA: ten skrypt NIE liczy rabatu.
     - promoPrice (cena po rabacie) przychodzi z Workera
@@ -673,15 +683,18 @@
       #${ROOT_ID} .duet15-title {
         margin: 0;
         color: #111;
-        font-size: 24px;
-        line-height: 1.08;
+        font-size: 30px;
+        line-height: 1.1;
         font-weight: 850;
-        letter-spacing: -.45px;
+        letter-spacing: -.5px;
       }
 
       #${ROOT_ID} .duet15-title strong {
         color: #e30613;
+        font-size: 40px;
         font-weight: 900;
+        letter-spacing: -.8px;
+        white-space: nowrap;
       }
 
       #${ROOT_ID} .duet15-sub {
@@ -832,6 +845,108 @@
       #${ROOT_ID} .duet15-add:disabled {
         opacity: .45;
         cursor: wait;
+      }
+
+      #${ROOT_ID} .duet15-modes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin: 4px 0 14px;
+      }
+
+      #${ROOT_ID} .duet15-mode {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 14px;
+        border: 1.5px solid #e1e4e8;
+        border-radius: 14px;
+        background: #fff;
+        color: #111;
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+        transition: border-color .15s, box-shadow .15s;
+      }
+
+      #${ROOT_ID} .duet15-mode:hover {
+        border-color: #c4c9d0;
+      }
+
+      #${ROOT_ID} .duet15-mode[aria-checked="true"] {
+        border-color: #e30613;
+        background: #fff7f7;
+        box-shadow: 0 6px 16px rgba(227, 6, 19, .12);
+      }
+
+      #${ROOT_ID} .duet15-mode-radio {
+        flex: 0 0 18px;
+        width: 18px;
+        height: 18px;
+        margin-top: 1px;
+        border: 2px solid #c4c9d0;
+        border-radius: 999px;
+        background: #fff;
+      }
+
+      #${ROOT_ID} .duet15-mode[aria-checked="true"] .duet15-mode-radio {
+        border-color: #e30613;
+        box-shadow: inset 0 0 0 3px #fff;
+        background: #e30613;
+      }
+
+      #${ROOT_ID} .duet15-mode-body {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+
+      #${ROOT_ID} .duet15-mode-title {
+        color: #111;
+        font-size: 14px;
+        line-height: 1.2;
+        font-weight: 850;
+      }
+
+      #${ROOT_ID} .duet15-mode-sub {
+        color: #555d67;
+        font-size: 11.5px;
+        line-height: 1.3;
+        font-weight: 600;
+      }
+
+      #${ROOT_ID} .duet15-mode-badge {
+        position: absolute;
+        top: -9px;
+        right: 10px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #e30613;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      #${ROOT_ID} .duet15-save {
+        margin-top: 6px;
+        color: #257a32;
+        font-size: 12px;
+        line-height: 1.2;
+        font-weight: 850;
+      }
+
+      #${ROOT_ID} .duet15-save[data-off="1"] {
+        color: #8a9098;
+        font-weight: 700;
+      }
+
+      @media (max-width: 600px) {
+        #${ROOT_ID} .duet15-modes {
+          grid-template-columns: 1fr;
+        }
       }
 
       #${ROOT_ID} .duet15-card[data-selected="1"] {
@@ -1085,7 +1200,11 @@
         }
 
         #${ROOT_ID} .duet15-title {
-          font-size: 19px;
+          font-size: 22px;
+        }
+
+        #${ROOT_ID} .duet15-title strong {
+          font-size: 29px;
         }
 
         #${ROOT_ID} .duet15-sub {
@@ -3186,6 +3305,22 @@
   ============================================================
   */
 
+  /*
+  v9.5: wybrana opcja rabatu ("duet" albo "cart").
+  null = automatycznie ta, która daje większą maksymalną oszczędność.
+  */
+
+  var chosenMode = null;
+
+  function cartTotalFor(firstProduct, secondProduct, quantity) {
+
+    return roundMoney(
+      Number(firstProduct.regularPrice) * quantity +
+      Number(secondProduct.regularPrice)
+    );
+
+  }
+
   function render(firstProduct, candidates) {
 
     installStyles();
@@ -3202,9 +3337,65 @@
 
     warmUpCartId();
 
-    var saving =
-      Number(firstProduct.regularPrice) -
-      Number(firstProduct.promoPrice);
+    var quantity = firstLineQuantity(firstProduct);
+
+    var duetSaving =
+      roundMoney(
+        Number(firstProduct.regularPrice) -
+        Number(firstProduct.promoPrice)
+      );
+
+
+    /*
+    v9.5: oszczędność dla każdego kandydata w obu opcjach.
+    */
+
+    var rows =
+      candidates.map(
+        function (product) {
+
+          var total =
+            cartTotalFor(firstProduct, product, quantity);
+
+          var cartOk =
+            total >= CART_CODE_MIN_TOTAL;
+
+          return {
+            product: product,
+            total: total,
+            cartOk: cartOk,
+            cartSaving: cartOk
+              ? roundMoney(total * CART_DISCOUNT_PERCENT / 100)
+              : 0,
+            missing: cartOk
+              ? 0
+              : roundMoney(CART_CODE_MIN_TOTAL - total)
+          };
+
+        }
+      );
+
+    var maxCartSaving =
+      rows.reduce(
+        function (max, row) {
+          return Math.max(max, row.cartSaving);
+        },
+        0
+      );
+
+    var maxSaving =
+      Math.max(duetSaving, maxCartSaving);
+
+    var someBelowMin =
+      rows.some(
+        function (row) {
+          return !row.cartOk;
+        }
+      );
+
+    var mode =
+      chosenMode ||
+      (maxCartSaving > duetSaving ? "cart" : "duet");
 
 
     /*
@@ -3213,7 +3404,11 @@
     */
 
     var carouselSignature =
-      "carousel|" +
+      "carousel95|" +
+      mode +
+      "|" +
+      quantity +
+      "|" +
       firstProduct.key +
       "|" +
       firstProduct.regularPrice +
@@ -3250,12 +3445,28 @@
     root.setAttribute("data-duet-signature", carouselSignature);
 
     var cards =
-      candidates
+      rows
         .map(
-          function (product) {
+          function (row) {
 
+            var product = row.product;
             var name = shortName(product);
             var image = imageOf(product);
+
+            var saving =
+              mode === "cart" ? row.cartSaving : duetSaving;
+
+            var blocked =
+              mode === "cart" && !row.cartOk;
+
+            var badge =
+              blocked
+                ? '<div class="duet15-save" data-off="1">' +
+                    'brakuje ' + money(row.missing) + ' do -' + CART_DISCOUNT_PERCENT + '%' +
+                  '</div>'
+                : '<div class="duet15-save">' +
+                    'oszczędzasz ' + money(saving) +
+                  '</div>';
 
             return (
 
@@ -3289,9 +3500,11 @@
                     money(product.regularPrice) +
                   '</div>' +
 
+                  badge +
+
                   '<button class="duet15-add" type="button" data-key="' +
                     escapeHtml(product.key) +
-                  '">' +
+                  '"' + (blocked ? ' disabled data-blocked="1"' : '') + '>' +
                     'Dobierz' +
                   '</button>' +
 
@@ -3305,6 +3518,42 @@
         )
         .join("");
 
+    var duetBest = duetSaving >= maxCartSaving;
+
+    var modeTiles =
+
+      '<div class="duet15-modes" role="radiogroup" aria-label="Wybierz rabat">' +
+
+        '<button class="duet15-mode" type="button" role="radio" data-mode="duet"' +
+          ' aria-checked="' + (mode === "duet" ? "true" : "false") + '">' +
+          '<span class="duet15-mode-radio" aria-hidden="true"></span>' +
+          '<span class="duet15-mode-body">' +
+            '<span class="duet15-mode-title">-' + DISCOUNT_PERCENT + '% na ' +
+              escapeHtml(shortName(firstProduct)) +
+            '</span>' +
+            '<span class="duet15-mode-sub">oszczędzasz ' + money(duetSaving) +
+              ', drugie urządzenie w zwykłej cenie</span>' +
+          '</span>' +
+          (duetBest ? '<span class="duet15-mode-badge">Korzystniej</span>' : '') +
+        '</button>' +
+
+        '<button class="duet15-mode" type="button" role="radio" data-mode="cart"' +
+          ' aria-checked="' + (mode === "cart" ? "true" : "false") + '">' +
+          '<span class="duet15-mode-radio" aria-hidden="true"></span>' +
+          '<span class="duet15-mode-body">' +
+            '<span class="duet15-mode-title">-' + CART_DISCOUNT_PERCENT + '% na cały koszyk</span>' +
+            '<span class="duet15-mode-sub">' +
+              (maxCartSaving > 0
+                ? 'oszczędzasz do ' + money(maxCartSaving) +
+                  (someBelowMin ? ', dla koszyka od ' + money(CART_CODE_MIN_TOTAL) : '')
+                : 'dla koszyka od ' + money(CART_CODE_MIN_TOTAL)) +
+            '</span>' +
+          '</span>' +
+          (!duetBest ? '<span class="duet15-mode-badge">Korzystniej</span>' : '') +
+        '</button>' +
+
+      '</div>';
+
     root.innerHTML =
 
       '<section class="duet15-box">' +
@@ -3314,13 +3563,11 @@
           '<div>' +
 
             '<h3 class="duet15-title">' +
-              'Dobierz drugie urządzenie i <strong>wybierz swój rabat</strong>' +
+              'Dobierz drugie urządzenie i oszczędź do <strong>' + money(maxSaving) + '</strong>' +
             '</h3>' +
 
             '<p class="duet15-sub">' +
-              '<strong class="duet15-discount-value">-' + DISCOUNT_PERCENT + '%</strong> na produkt w koszyku (' +
-                money(saving) +
-              ') albo <strong class="duet15-discount-value">-' + CART_DISCOUNT_PERCENT + '%</strong> na cały koszyk.' +
+              'Wybierz rabat, a potem drugie urządzenie. Rabat naliczymy automatycznie.' +
             '</p>' +
 
           '</div>' +
@@ -3339,11 +3586,11 @@
 
         '</div>' +
 
+        modeTiles +
+
         '<div class="duet15-track">' +
           cards +
         '</div>' +
-
-        '<div class="duet15-choice" data-show="0"></div>' +
 
         '<div class="duet15-rule">' +
           'Promocja nie łączy się z innymi kodami rabatowymi.' +
@@ -3391,6 +3638,41 @@
     );
 
     Array.prototype.forEach.call(
+      root.querySelectorAll(".duet15-mode"),
+      function (button) {
+
+        button.addEventListener(
+          "click",
+          function () {
+
+            if (actionBusy) {
+              return;
+            }
+
+            var newMode = button.getAttribute("data-mode");
+
+            if (newMode === mode) {
+              return;
+            }
+
+            chosenMode = newMode;
+
+            trackModuleEvent(
+              "duet15",
+              newMode === "cart" ? "mode_cart15" : "mode_duet20",
+              firstProduct.sourceId,
+              0
+            );
+
+            render(firstProduct, candidates);
+
+          }
+        );
+
+      }
+    );
+
+    Array.prototype.forEach.call(
       root.querySelectorAll(".duet15-add"),
       function (button) {
 
@@ -3398,11 +3680,27 @@
           "click",
           function () {
 
-            showDiscountChoice(
-              root,
-              firstProduct,
-              button.getAttribute("data-key")
+            var key = button.getAttribute("data-key");
+
+            var secondProduct =
+              products.find(
+                function (product) {
+                  return product.key === key;
+                }
+              );
+
+            trackModuleEvent(
+              "duet15",
+              mode === "cart" ? "choice_cart15" : "choice_duet20",
+              firstProduct.sourceId,
+              secondProduct ? secondProduct.sourceId : 0
             );
+
+            if (mode === "cart") {
+              activateCartDiscount(firstProduct, key, button, false);
+            } else {
+              activatePromotion(firstProduct, key, button, false);
+            }
 
           }
         );
@@ -3435,7 +3733,8 @@
 
 
     /*
-    Wznowienie po automatycznym przeładowaniu.
+    Wznowienie po automatycznym przeładowaniu
+    (albo wybór z kreatora DUET20 na podstronie).
     */
 
     var pending = takePending(firstProduct.key);
@@ -3534,154 +3833,6 @@
     }
 
     return token;
-
-  }
-
-  function showDiscountChoice(root, firstProduct, secondKey) {
-
-    if (actionBusy) {
-      return;
-    }
-
-    var panel =
-      root.querySelector(".duet15-choice");
-
-    var secondProduct =
-      products.find(
-        function (product) {
-          return product.key === secondKey;
-        }
-      );
-
-    if (!panel || !secondProduct) {
-      return;
-    }
-
-    var quantity = firstLineQuantity(firstProduct);
-
-    var duetSaving =
-      roundMoney(
-        Number(firstProduct.regularPrice) -
-        Number(firstProduct.promoPrice)
-      );
-
-    var cartTotal =
-      roundMoney(
-        Number(firstProduct.regularPrice) * quantity +
-        Number(secondProduct.regularPrice)
-      );
-
-    var cartSaving =
-      roundMoney(cartTotal * CART_DISCOUNT_PERCENT / 100);
-
-    var cartAvailable =
-      cartTotal >= CART_CODE_MIN_TOTAL;
-
-    var duetBetter =
-      !cartAvailable || duetSaving >= cartSaving;
-
-    Array.prototype.forEach.call(
-      root.querySelectorAll(".duet15-card"),
-      function (card) {
-        var button = card.querySelector(".duet15-add");
-        card.setAttribute(
-          "data-selected",
-          button && button.getAttribute("data-key") === secondKey ? "1" : "0"
-        );
-      }
-    );
-
-    panel.setAttribute("data-show", "1");
-
-    panel.innerHTML =
-
-      '<div class="duet15-choice-head">' +
-        '<span>Wybierz rabat dla zestawu: <strong>' +
-          escapeHtml(shortName(firstProduct)) +
-          ' + ' +
-          escapeHtml(shortName(secondProduct)) +
-        '</strong></span>' +
-        '<button class="duet15-choice-cancel" type="button">Zmień produkt</button>' +
-      '</div>' +
-
-      '<div class="duet15-choice-grid">' +
-
-        '<div class="duet15-choice-card" data-best="' + (duetBetter ? "1" : "0") + '">' +
-          (duetBetter ? '<div class="duet15-choice-badge">Korzystniej</div>' : '') +
-          '<div class="duet15-choice-title">-' + DISCOUNT_PERCENT + '% na ' +
-            escapeHtml(shortName(firstProduct)) +
-          '</div>' +
-          '<div class="duet15-choice-save">oszczędzasz ' + money(duetSaving) + '</div>' +
-          '<div class="duet15-choice-note">' + escapeHtml(shortName(secondProduct)) + ' w zwykłej cenie</div>' +
-          '<button class="duet15-choice-btn" type="button" data-mode="duet">Wybieram -' + DISCOUNT_PERCENT + '%</button>' +
-        '</div>' +
-
-        '<div class="duet15-choice-card" data-best="' + (duetBetter ? "0" : "1") + '"' +
-          (cartAvailable ? '' : ' data-disabled="1"') + '>' +
-          (!duetBetter ? '<div class="duet15-choice-badge">Korzystniej</div>' : '') +
-          '<div class="duet15-choice-title">-' + CART_DISCOUNT_PERCENT + '% na cały koszyk</div>' +
-          '<div class="duet15-choice-save">' +
-            (cartAvailable
-              ? 'oszczędzasz ' + money(cartSaving)
-              : 'od ' + money(CART_CODE_MIN_TOTAL)) +
-          '</div>' +
-          '<div class="duet15-choice-note">' +
-            (cartAvailable
-              ? 'wartość koszyka ' + money(cartTotal)
-              : 'wartość zestawu ' + money(cartTotal) + ' jest za niska') +
-          '</div>' +
-          '<button class="duet15-choice-btn" type="button" data-mode="cart"' +
-            (cartAvailable ? '' : ' disabled') + '>Wybieram -' + CART_DISCOUNT_PERCENT + '%</button>' +
-        '</div>' +
-
-      '</div>';
-
-    panel.querySelector(".duet15-choice-cancel").addEventListener(
-      "click",
-      function () {
-        panel.setAttribute("data-show", "0");
-        panel.innerHTML = "";
-        Array.prototype.forEach.call(
-          root.querySelectorAll(".duet15-card"),
-          function (card) {
-            card.setAttribute("data-selected", "0");
-          }
-        );
-      }
-    );
-
-    Array.prototype.forEach.call(
-      panel.querySelectorAll(".duet15-choice-btn"),
-      function (button) {
-
-        button.addEventListener(
-          "click",
-          function () {
-
-            trackModuleEvent(
-              "duet15",
-              button.getAttribute("data-mode") === "cart"
-                ? "choice_cart15"
-                : "choice_duet20",
-              firstProduct.sourceId,
-              secondProduct.sourceId
-            );
-
-            if (button.getAttribute("data-mode") === "cart") {
-              activateCartDiscount(firstProduct, secondKey, button, false);
-            } else {
-              activatePromotion(firstProduct, secondKey, button, false);
-            }
-
-          }
-        );
-
-      }
-    );
-
-    try {
-      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    } catch (error) {}
 
   }
 
@@ -3918,12 +4069,7 @@
       Array.prototype.forEach.call(
         buttons,
         function (button) {
-          if (button.getAttribute("data-mode") === "cart") {
-            var card = button.closest(".duet15-choice-card");
-            button.disabled = !!(card && card.getAttribute("data-disabled") === "1");
-          } else {
-            button.disabled = false;
-          }
+          button.disabled = button.hasAttribute("data-blocked");
         }
       );
 
