@@ -4619,11 +4619,23 @@
         var firstProduct =
           sourceById[Number(normalLines[0].productId)];
 
+        /*
+        Lista META działa jak biała lista: produkt bez wpisu
+        w META (np. usunięty e5) nie pojawia się w module.
+        */
+        if (!firstProduct || !META[firstProduct.key]) {
+          removeModule();
+          return;
+        }
+
         var candidates =
           products
             .filter(
               function (product) {
-                return product.key !== firstProduct.key;
+                return (
+                  product.key !== firstProduct.key &&
+                  !!META[product.key]
+                );
               }
             )
             .sort(

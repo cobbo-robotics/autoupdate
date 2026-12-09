@@ -975,6 +975,16 @@
       return [];
     }
 
+    /* Produkty ukryte w kreatorze: dopisz klucz (key) lub fragment nazwy. */
+    var COBBO_SIMPLE_EXCLUDED_KEYS = ["e5"];
+    var COBBO_SIMPLE_EXCLUDED_NAME = /\bCOBBO\s+e5\b/i;
+
+    function cobboSimpleIsExcluded(product) {
+      if (!product) return true;
+      if (COBBO_SIMPLE_EXCLUDED_KEYS.indexOf(String(product.key || "").toLowerCase()) !== -1) return true;
+      return COBBO_SIMPLE_EXCLUDED_NAME.test(String(product.name || ""));
+    }
+
     function cobboSimpleNormalizeWorkerProduct(raw, index) {
       var id = Number(raw.id || raw.productId || raw.product_id || raw.key || 0);
       var price = Number(raw.salePrice || raw.price || raw.promotionalPrice || raw.currentPrice || 0);
@@ -1027,6 +1037,7 @@
         if (!product.price) continue;
         if (product.active === false) continue;
         if (product.promo20Active === false) continue;
+        if (cobboSimpleIsExcluded(product)) continue;
 
         result.push(product);
       }
@@ -1104,6 +1115,7 @@
         if (product.active === false) continue;
         if (product.promo20Active === false) continue;
         if (!product.id) continue;
+        if (cobboSimpleIsExcluded({ key: key, name: product.name })) continue;
 
         var price = 0;
 
@@ -1316,6 +1328,7 @@
 
         if (product.active === false) continue;
         if (product.promo20Active === false) continue;
+        if (cobboSimpleIsExcluded(product)) continue;
 
         if (filter && filter !== "all" && product.category !== filter) {
           continue;
