@@ -931,11 +931,27 @@
       }
 
       #${ROOT_ID} .duet15-save {
-        margin-top: 6px;
-        color: #257a32;
+        margin-top: 7px;
+        color: #e30613;
         font-size: 12px;
         line-height: 1.2;
-        font-weight: 850;
+        font-weight: 800;
+      }
+
+      #${ROOT_ID} .duet15-save span {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 750;
+      }
+
+      #${ROOT_ID} .duet15-save strong {
+        display: block;
+        margin-top: 1px;
+        font-size: 18px;
+        line-height: 1.1;
+        font-weight: 900;
+        letter-spacing: -.3px;
+        white-space: nowrap;
       }
 
       #${ROOT_ID} .duet15-save[data-off="1"] {
@@ -3465,7 +3481,8 @@
                     'brakuje ' + money(row.missing) + ' do -' + CART_DISCOUNT_PERCENT + '%' +
                   '</div>'
                 : '<div class="duet15-save">' +
-                    'oszczędzasz ' + money(saving) +
+                    '<span>oszczędzasz</span>' +
+                    '<strong>' + money(saving) + '</strong>' +
                   '</div>';
 
             return (
