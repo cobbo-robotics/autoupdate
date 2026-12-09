@@ -229,7 +229,7 @@
     "m5-vapor": {
       shortName: "M5 VAPOR+",
       image:
-        "https://cobbo.pl/upload/cobbo/images/czyste-min/min1(1).png"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/vapor-clean.webp"
     },
 
     "steam-compact": {
