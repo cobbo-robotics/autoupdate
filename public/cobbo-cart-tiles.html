@@ -219,15 +219,15 @@ body {
     <span class="cobbo-cart-tile-bg">1+1</span>
     <span class="cobbo-cart-tile-bar"></span>
     <span class="cobbo-cart-tile-small">Wybierz dwa produkty</span>
-    <span class="cobbo-cart-tile-main">Zyskaj 15%</span>
+    <span class="cobbo-cart-tile-main">Zyskaj <span data-promo="cart">15</span>%</span>
   </a>
 
   <!-- NOWY KAFELEK: podmień href na link do regulaminu DUET15 -->
   <a class="cobbo-cart-tile cobbo-cart-tile-yellow" href="https://cobbo.pl/news/n/1633/Regulamin-promocji-15-na-pierwszy-produkt" target="_top">
-    <span class="cobbo-cart-tile-bg">-20%</span>
+    <span class="cobbo-cart-tile-bg">-<span data-promo="duet">20</span>%</span>
     <span class="cobbo-cart-tile-bar"></span>
     <span class="cobbo-cart-tile-small">Na pierwszy produkt w koszyku</span>
-    <span class="cobbo-cart-tile-main">Rabat -20%</span>
+    <span class="cobbo-cart-tile-main">Rabat -<span data-promo="duet">20</span>%</span>
   </a>  
 
 </div>
@@ -256,6 +256,21 @@ body {
   }
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(sendHeight);
+  }
+
+  // Procenty z panelu promocji (cobbo-kreator /admin).
+  if (window.fetch) {
+    fetch('https://cobbo-kreator.biuro-technology.workers.dev/api/config')
+      .then(function(res){ return res.json(); })
+      .then(function(cfg){
+        var values = { duet: cfg && cfg.duet && cfg.duet.percent, cart: cfg && cfg.cart && cfg.cart.percent };
+        Array.prototype.forEach.call(document.querySelectorAll('[data-promo]'), function(el){
+          var v = Number(values[el.getAttribute('data-promo')]);
+          if (v > 0) el.textContent = v;
+        });
+        sendHeight();
+      })
+      .catch(function(){});
   }
 
   sendHeight();

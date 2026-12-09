@@ -158,6 +158,16 @@
     "D15"
   ];
 
+  /*
+  v9.6: stare prefiksy rabatu na cały koszyk (np. CK15 po przejściu
+  na CK05). Moduł traktuje je jak swoje kody, żeby móc je zdjąć.
+  */
+
+  var CART_LEGACY_PREFIXES = [];
+
+  var PROMO_CONFIG_URL =
+    "https://cobbo-kreator.biuro-technology.workers.dev/api/config";
+
   var CART_ID_STORAGE_KEY =
     "cobbo_duet15_cart_id";
 
@@ -2771,7 +2781,17 @@
 
   function isCartCode(code) {
 
-    return hasPrefix(code, CART_CODE_PREFIX);
+    return hasPrefix(code, CART_CODE_PREFIX) || isLegacyCartCode(code);
+
+  }
+
+  function isLegacyCartCode(code) {
+
+    return CART_LEGACY_PREFIXES.some(
+      function (prefix) {
+        return hasPrefix(code, prefix);
+      }
+    );
 
   }
 
@@ -4763,16 +4783,86 @@
   ============================================================
   */
 
-  startCartIdSniffer();
-
-  refreshModule();
-
-  startObserver();
-
   /*
-  Co 2,5 s sprawdzamy, czy warunki DUET15 nadal są spełnione.
+  v9.6: procenty, nazwa i prefiksy kodów z panelu promocji
+  (Worker cobbo-kreator, /admin). Gdy panel nie odpowie w 2,5 s,
+  zostają wartości wpisane na górze pliku.
   */
 
-  setInterval(scheduleRefresh, 2500);
+  function applyPromoConfig(cfg) {
+
+    if (!cfg || !cfg.duet || !cfg.cart) return;
+
+    var duetPercent = Number(cfg.duet.percent);
+    var cartPercent = Number(cfg.cart.percent);
+
+    if (duetPercent > 0) DISCOUNT_PERCENT = duetPercent;
+    if (cfg.duet.name) PROMO_NAME = String(cfg.duet.name);
+    if (cfg.duet.prefix) DUET_CODE_PREFIX = String(cfg.duet.prefix).toUpperCase();
+
+    LEGACY_CODE_PREFIXES =
+      (Array.isArray(cfg.duet.legacyPrefixes) ? cfg.duet.legacyPrefixes : [])
+        .concat(["D15"])
+        .map(function (p) { return String(p).toUpperCase(); })
+        .filter(function (p) { return p && p !== DUET_CODE_PREFIX; });
+
+    if (cartPercent > 0) CART_DISCOUNT_PERCENT = cartPercent;
+    if (cfg.cart.prefix) CART_CODE_PREFIX = String(cfg.cart.prefix).toUpperCase();
+    if (Number(cfg.cart.minTotal) >= 0) CART_CODE_MIN_TOTAL = Number(cfg.cart.minTotal);
+
+    CART_LEGACY_PREFIXES =
+      (Array.isArray(cfg.cart.legacyPrefixes) ? cfg.cart.legacyPrefixes : [])
+        .map(function (p) { return String(p).toUpperCase(); })
+        .filter(function (p) { return p && p !== CART_CODE_PREFIX; });
+
+  }
+
+  function loadPromoConfig() {
+
+    return new Promise(function (resolve) {
+
+      var done = false;
+
+      function finish() {
+        if (done) return;
+        done = true;
+        resolve();
+      }
+
+      setTimeout(finish, 2500);
+
+      try {
+
+        fetch(PROMO_CONFIG_URL, { credentials: "omit" })
+          .then(function (res) { return res.json(); })
+          .then(function (cfg) {
+            if (!done) applyPromoConfig(cfg);
+            finish();
+          })
+          .catch(finish);
+
+      } catch (e) {
+        finish();
+      }
+
+    });
+
+  }
+
+  startCartIdSniffer();
+
+  loadPromoConfig().then(function () {
+
+    refreshModule();
+
+    startObserver();
+
+    /*
+    Co 2,5 s sprawdzamy, czy warunki DUET15 nadal są spełnione.
+    */
+
+    setInterval(scheduleRefresh, 2500);
+
+  });
 
 })();

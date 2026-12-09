@@ -1954,7 +1954,7 @@
           CONFIG.promo10Url,
 
         discount:
-          "-20%",
+          "-" + PROMO.cart + "%",
 
         main:
           "NA KOSZYK",
@@ -1982,7 +1982,7 @@
           CONFIG.promo15Url,
 
         discount:
-          "-15%",
+          "-" + PROMO.duet + "%",
 
         main:
           "NA TEN PRODUKT",
@@ -1991,7 +1991,7 @@
           "przy dwóch dowolnych urządzeniach",
 
         ghost:
-          "15%"
+          PROMO.duet + "%"
 
       });
 
@@ -2777,12 +2777,56 @@
 
 
   /* =========================================================
+     PROCENTY PROMOCJI Z PANELU (cobbo-kreator /admin)
+     promo10 = rabat na cały koszyk (kreator zestawów),
+     promo15 = DUET na pierwszy produkt.
+  ========================================================= */
+
+  const PROMO_CONFIG_URL =
+    "https://cobbo-kreator.biuro-technology.workers.dev/api/config";
+
+  const PROMO = { duet: 20, cart: 15 };
+
+  function applyPromoLabels() {
+
+    document.querySelectorAll(".cobbo-offer-promo10 .cobbo-offer-discount").forEach(function (el) {
+      el.textContent = "-" + PROMO.cart + "%";
+    });
+
+    document.querySelectorAll(".cobbo-offer-promo15 .cobbo-offer-discount").forEach(function (el) {
+      el.textContent = "-" + PROMO.duet + "%";
+    });
+
+    document.querySelectorAll(".cobbo-offer-promo15 .cobbo-offer-ghost").forEach(function (el) {
+      el.textContent = PROMO.duet + "%";
+    });
+  }
+
+  function loadPromoConfig() {
+
+    if (!window.fetch) return;
+
+    fetch(PROMO_CONFIG_URL)
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (data && data.duet && Number(data.duet.percent) > 0) PROMO.duet = Number(data.duet.percent);
+        if (data && data.cart && Number(data.cart.percent) > 0) PROMO.cart = Number(data.cart.percent);
+        applyPromoLabels();
+      })
+      .catch(function () {});
+  }
+
+
+  /* =========================================================
      INIT
   ========================================================= */
 
   function init() {
 
     injectStyles();
+
+
+    loadPromoConfig();
 
 
     removeLegacyWidgets();

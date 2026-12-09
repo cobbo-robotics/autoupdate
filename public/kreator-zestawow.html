@@ -719,7 +719,7 @@
     <div id="cobbo-simple-box">
       <div id="cobbo-simple-top">
         <h1>Wybierz dwa produkty.</h1>
-        <h2>Zyskaj <span>15% rabatu.</span></h2>
+        <h2>Zyskaj <span><span data-promo="cart">15</span>% rabatu.</span></h2>
       </div>
 
       <div id="cobbo-simple-layout">
@@ -773,7 +773,7 @@
   <script>
     /*
       Kreator zestawów COBBO - wersja z Workera (rabat 15% na cały koszyk).
-      Procent 15 wpisany na stałe (musi być zgodny z DISCOUNT_PERCENT w kreator-api/src/index.js).
+      Procent 15 to wartość awaryjna; właściwy procent przychodzi z panelu (/api/config w Workerze cobbo-kreator).
       Kody rabatowe NIE są w kodzie strony: kreator pobiera kod z puli CK15 w Workerze cobbo-kreator (/api/claim).
     */
     var COBBO_DISCOUNT_PERCENT = Number("15") || 15;
@@ -1732,6 +1732,32 @@
     document.getElementById("cobbo-simple-add-bundle").onclick = function() {
       cobboSimpleAddBundleToCart();
     };
+
+    /* Procent rabatu z panelu promocji (cobbo-kreator /admin). */
+    function cobboSimpleLoadPromoConfig(done) {
+      var finished = false;
+      function finish() { if (!finished) { finished = true; done(); } }
+      setTimeout(finish, 2500);
+      try {
+        fetch("https://cobbo-kreator.biuro-technology.workers.dev/api/config")
+          .then(function(res) { return res.json(); })
+          .then(function(cfg) {
+            var percent = cfg && cfg.cart ? Number(cfg.cart.percent) : 0;
+            if (percent > 0) {
+              COBBO_DISCOUNT_PERCENT = percent;
+              var spans = document.querySelectorAll('[data-promo="cart"]');
+              for (var i = 0; i < spans.length; i++) spans[i].textContent = percent;
+              if (cobboSimpleProducts && cobboSimpleProducts.length) cobboSimpleRenderAll();
+            }
+            finish();
+          })
+          .catch(finish);
+      } catch (e) {
+        finish();
+      }
+    }
+
+    cobboSimpleLoadPromoConfig(function() {});
 
     cobboSimpleLoadPriceData(function() {
       cobboSimpleRenderAll();
