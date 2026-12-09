@@ -1954,7 +1954,7 @@
           CONFIG.promo10Url,
 
         discount:
-          "-10%",
+          "-20%",
 
         main:
           "NA KOSZYK",
