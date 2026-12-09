@@ -3,7 +3,7 @@
 
   /*
   ============================================================
-  COBBO DUET15 - MODUŁ KOSZYKOWY v9.2 (RABAT 20%)
+  COBBO DUET15 - MODUŁ KOSZYKOWY v9.4 (WYBÓR: DUET20 ALBO -15% NA KOSZYK)
   ============================================================
 
   MECHANIZM:
@@ -14,7 +14,7 @@
 
   Worker /promo15/prepare:
     synchronizuje kopię PROMO pierwszego produktu 1:1,
-    zwraca losowy kod D15...
+    zwraca losowy kod D20...
 
   Drugi produkt dodajemy jako zwykły sourceId.
 
@@ -50,24 +50,42 @@
     procent i nazwa promocji widoczna dla klienta
     w stałych DISCOUNT_PERCENT i PROMO_NAME.
 
+  NOWOŚĆ v9.3:
+
+    nowa pula kodów Sky-Shop DUET20 z prefiksem D20- (20%),
+    stare kody D15 są rozpoznawane jako kody promocji:
+    moduł je zdejmuje i wstawia aktualny kod D20.
+
+  NOWOŚĆ v9.4 - WYBÓR RABATU:
+
+    po kliknięciu "Dobierz" klient widzi dwie karty
+    z wyliczoną oszczędnością:
+      A) -20% na pierwszy produkt (dotychczasowy DUET20),
+      B) -15% na cały koszyk (kod CK15 z puli w Workerze
+         kreatora zestawów; każdy kod wydawany najwyżej 2 razy,
+         ten sam klient dostaje ten sam kod).
+    Koszyk zmienia się dopiero po wyborze karty.
+    Kod CK15 jest zdejmowany, gdy w koszyku zostaje
+    jedna sztuka jednego produktu.
+
   UWAGA: ten skrypt NIE liczy rabatu.
     - promoPrice (cena po rabacie) przychodzi z Workera
       /promo15/prices,
-    - faktyczny rabat w koszyku daje kod D15... w Sky-Shop.
+    - faktyczny rabat w koszyku daje kod D20-... w Sky-Shop.
     Oba miejsca muszą być ustawione na 20%.
   ============================================================
   */
 
   /*
   Procent rabatu pokazywany klientowi.
-  MUSI być zgodny z kodem D15 w Sky-Shop i promoPrice z Workera.
+  MUSI być zgodny z kodem D20 w Sky-Shop i promoPrice z Workera.
   */
 
   var DISCOUNT_PERCENT = 20;
 
   /*
   Nazwa promocji widoczna dla klienta w koszyku.
-  Wewnętrzne nazwy (prefiks kodów D15, ścieżki /promo15,
+  Wewnętrzne nazwy (ścieżki /promo15,
   klucze storage, statystyki "duet15") zostają bez zmian.
   */
 
@@ -91,8 +109,44 @@
   var STYLE_ID =
     "cobbo-cart-duet15-v3-style";
 
+  /*
+  Prefiks aktualnych kodów promocji (pula DUET20 w Sky-Shop).
+  */
+
   var DUET_CODE_PREFIX =
-    "D15";
+    "D20";
+
+  /*
+  v9.4: opcja B - rabat na cały koszyk (pula kodów CK15
+  w Workerze kreatora zestawów). Procent MUSI być zgodny z kodami
+  CK15 w Sky-Shop i DISCOUNT_PERCENT w Workerze cobbo-kreator.
+  */
+
+  var CART_DISCOUNT_PERCENT = 15;
+
+  var CART_CODE_PREFIX =
+    "CK15";
+
+  var CART_CODE_URL =
+    "https://cobbo-kreator.biuro-technology.workers.dev/api/claim";
+
+  var CART_TOKEN_STORAGE_KEY =
+    "cobbo_ck15_token";
+
+  /*
+  Próg kodów CK15 w Sky-Shop ("Powyżej ceny zamówienia").
+  */
+
+  var CART_CODE_MIN_TOTAL = 800;
+
+  /*
+  Prefiksy starych kodów (15%). Takie kody moduł zdejmuje
+  z koszyka i podmienia na aktualny kod D20.
+  */
+
+  var LEGACY_CODE_PREFIXES = [
+    "D15"
+  ];
 
   var CART_ID_STORAGE_KEY =
     "cobbo_duet15_cart_id";
@@ -778,6 +832,132 @@
       #${ROOT_ID} .duet15-add:disabled {
         opacity: .45;
         cursor: wait;
+      }
+
+      #${ROOT_ID} .duet15-card[data-selected="1"] {
+        outline: 3px solid #e30613;
+        outline-offset: -3px;
+      }
+
+      #${ROOT_ID} .duet15-choice {
+        display: none;
+        margin-top: 12px;
+        padding: 12px;
+        border: 1px solid rgba(227, 6, 19, .25);
+        border-radius: 14px;
+        background: #fff7f7;
+      }
+
+      #${ROOT_ID} .duet15-choice[data-show="1"] {
+        display: block;
+      }
+
+      #${ROOT_ID} .duet15-choice-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+        color: #111;
+        font-size: 12.5px;
+        line-height: 1.3;
+      }
+
+      #${ROOT_ID} .duet15-choice-cancel {
+        flex: 0 0 auto;
+        border: 0;
+        background: transparent;
+        color: #555d67;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+
+      #${ROOT_ID} .duet15-choice-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      #${ROOT_ID} .duet15-choice-card {
+        position: relative;
+        padding: 12px;
+        border: 1px solid #e4e7ec;
+        border-radius: 12px;
+        background: #fff;
+      }
+
+      #${ROOT_ID} .duet15-choice-card[data-best="1"] {
+        border-color: #e30613;
+        box-shadow: 0 6px 16px rgba(227, 6, 19, .12);
+      }
+
+      #${ROOT_ID} .duet15-choice-card[data-disabled="1"] {
+        opacity: .55;
+      }
+
+      #${ROOT_ID} .duet15-choice-badge {
+        position: absolute;
+        top: -9px;
+        right: 10px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #e30613;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      #${ROOT_ID} .duet15-choice-title {
+        color: #111;
+        font-size: 13.5px;
+        line-height: 1.25;
+        font-weight: 850;
+      }
+
+      #${ROOT_ID} .duet15-choice-save {
+        margin-top: 5px;
+        color: #e30613;
+        font-size: 17px;
+        line-height: 1.1;
+        font-weight: 850;
+      }
+
+      #${ROOT_ID} .duet15-choice-note {
+        margin-top: 4px;
+        color: #787f88;
+        font-size: 11px;
+        line-height: 1.3;
+      }
+
+      #${ROOT_ID} .duet15-choice-btn {
+        width: 100%;
+        min-height: 36px;
+        margin-top: 10px;
+        border: 0;
+        border-radius: 999px;
+        background: #111;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      #${ROOT_ID} .duet15-choice-card[data-best="1"] .duet15-choice-btn {
+        background: #e30613;
+      }
+
+      #${ROOT_ID} .duet15-choice-btn:disabled {
+        opacity: .45;
+        cursor: not-allowed;
+      }
+
+      @media (max-width: 520px) {
+        #${ROOT_ID} .duet15-choice-grid {
+          grid-template-columns: 1fr;
+        }
       }
 
       #${ROOT_ID} .duet15-rule {
@@ -1764,7 +1944,7 @@
   Automatyczne wznowienie po przeładowaniu (jednorazowe).
   */
 
-  function savePending(firstKey, secondKey) {
+  function savePending(firstKey, secondKey, mode) {
 
     try {
 
@@ -1773,6 +1953,7 @@
         JSON.stringify({
           firstKey: firstKey,
           secondKey: secondKey,
+          mode: mode || "duet",
           ts: Date.now()
         })
       );
@@ -2070,7 +2251,7 @@
   COFNIĘCIE PROMO -> PRODUKT ZWYKŁY
 
   Gdy klient usunie drugi produkt:
-    zdejmujemy kod D15,
+    zdejmujemy kod promocji (D20 lub stary D15),
     dodajemy sourceId,
     usuwamy promoId,
     odświeżamy koszyk.
@@ -2159,7 +2340,7 @@
 
       /*
       W razie błędu najważniejsze jest to,
-      że kod D15 został już zdjęty.
+      że kod promocji został już zdjęty.
       */
 
       removeModule();
@@ -2198,6 +2379,26 @@
       throw new Error(
         "Worker nie zwrócił kodu rabatowego."
       );
+    }
+
+    /*
+    v9.3: przyjmujemy tylko aktualny kod D20.
+    Jeśli Worker nadal wydaje stare kody D15, przerywamy,
+    żeby klient nie zobaczył 20%, a dostał 15%.
+    */
+
+    if (!isCurrentDuetCode(data.code)) {
+
+      console.error(
+        "DUET15: Worker zwrócił kod spoza puli " +
+        DUET_CODE_PREFIX + ":",
+        data.code
+      );
+
+      throw new Error(
+        "Promocja jest chwilowo niedostępna. Spróbuj ponownie za kilka minut."
+      );
+
     }
 
     console.log(
@@ -2390,11 +2591,69 @@
 
   }
 
-  function isDuetCode(code) {
+  function hasPrefix(code, prefix) {
 
     return String(code || "")
+      .trim()
       .toUpperCase()
-      .indexOf(DUET_CODE_PREFIX) === 0;
+      .indexOf(prefix) === 0;
+
+  }
+
+  /*
+  Aktualny kod promocji (D20-..., 20%).
+  */
+
+  function isCurrentDuetCode(code) {
+
+    return hasPrefix(code, DUET_CODE_PREFIX);
+
+  }
+
+  /*
+  Stary kod D15 (15%) - rozpoznajemy go, żeby go zdjąć.
+  */
+
+  function isLegacyDuetCode(code) {
+
+    return LEGACY_CODE_PREFIXES.some(
+      function (prefix) {
+        return hasPrefix(code, prefix);
+      }
+    );
+
+  }
+
+  /*
+  Dowolny kod tej promocji (aktualny lub stary).
+  Używane przy zdejmowaniu kodu i przy sprawdzaniu,
+  czy klient nie ma innego, obcego kodu.
+  */
+
+  function isDuetCode(code) {
+
+    return isCurrentDuetCode(code) || isLegacyDuetCode(code);
+
+  }
+
+  /*
+  v9.4: kod -15% na cały koszyk (CK15-...).
+  */
+
+  function isCartCode(code) {
+
+    return hasPrefix(code, CART_CODE_PREFIX);
+
+  }
+
+  /*
+  v9.4: dowolny kod, którym zarządza moduł
+  (DUET20, stary D15 albo CK15).
+  */
+
+  function isModuleCode(code) {
+
+    return isDuetCode(code) || isCartCode(code);
 
   }
 
@@ -2461,7 +2720,7 @@
       return;
     }
 
-    if (existing && !isDuetCode(existing)) {
+    if (existing && !isModuleCode(existing)) {
       throw new Error(
         "W koszyku jest już aktywny inny kod rabatowy."
       );
@@ -2586,7 +2845,7 @@
 
     var existing = getActiveDiscountCode();
 
-    if (!existing || !isDuetCode(existing)) {
+    if (!existing || !isModuleCode(existing)) {
       return true;
     }
 
@@ -2622,7 +2881,7 @@
         var removed =
           await waitFor(
             function () {
-              return !isDuetCode(getActiveDiscountCode());
+              return !isModuleCode(getActiveDiscountCode());
             },
             8000,
             160
@@ -2668,7 +2927,7 @@
         var removedFallback =
           await waitFor(
             function () {
-              return !isDuetCode(getActiveDiscountCode());
+              return !isModuleCode(getActiveDiscountCode());
             },
             8000,
             160
@@ -2709,7 +2968,7 @@
   Jeżeli po przeładowaniu:
     jest produkt PROMO,
     jest również drugi zwykły produkt DUET15,
-    nie ma aktywnego kodu D15,
+    nie ma aktywnego kodu D20,
   moduł sam spróbuje ponownie zastosować losowy kod.
   ============================================================
   */
@@ -2774,8 +3033,21 @@
           }
         );
 
-      if (codeData.code) {
+      if (
+        codeData.code &&
+        isCurrentDuetCode(codeData.code)
+      ) {
+
         await applyDiscountCode(codeData.code);
+
+      } else if (codeData.code) {
+
+        console.error(
+          "DUET15 auto-repair: Worker zwrócił kod spoza puli " +
+          DUET_CODE_PREFIX + ":",
+          codeData.code
+        );
+
       }
 
     } catch (error) {
@@ -3042,14 +3314,13 @@
           '<div>' +
 
             '<h3 class="duet15-title">' +
-              'Zyskaj <strong>' + DISCOUNT_PERCENT + '% rabatu</strong> na produkt w Twoim koszyku' +
+              'Dobierz drugie urządzenie i <strong>wybierz swój rabat</strong>' +
             '</h3>' +
 
             '<p class="duet15-sub">' +
-              'Dodaj drugie urządzenie i otrzymaj ' +
-              '<strong class="duet15-discount-value">' +
+              '<strong class="duet15-discount-value">-' + DISCOUNT_PERCENT + '%</strong> na produkt w koszyku (' +
                 money(saving) +
-              ' zniżki</strong> na produkt w koszyku.' +
+              ') albo <strong class="duet15-discount-value">-' + CART_DISCOUNT_PERCENT + '%</strong> na cały koszyk.' +
             '</p>' +
 
           '</div>' +
@@ -3071,6 +3342,8 @@
         '<div class="duet15-track">' +
           cards +
         '</div>' +
+
+        '<div class="duet15-choice" data-show="0"></div>' +
 
         '<div class="duet15-rule">' +
           'Promocja nie łączy się z innymi kodami rabatowymi.' +
@@ -3125,11 +3398,10 @@
           "click",
           function () {
 
-            activatePromotion(
+            showDiscountChoice(
+              root,
               firstProduct,
-              button.getAttribute("data-key"),
-              button,
-              false
+              button.getAttribute("data-key")
             );
 
           }
@@ -3185,17 +3457,479 @@
 
         setTimeout(
           function () {
-            activatePromotion(
-              firstProduct,
-              pending.secondKey,
-              pendingButton,
-              true
-            );
+            if (pending.mode === "cart") {
+              activateCartDiscount(
+                firstProduct,
+                pending.secondKey,
+                pendingButton,
+                true
+              );
+            } else {
+              activatePromotion(
+                firstProduct,
+                pending.secondKey,
+                pendingButton,
+                true
+              );
+            }
           },
           600
         );
 
       }
+
+    }
+
+  }
+
+  /*
+  ============================================================
+  v9.4: WYBÓR RABATU (DUET20 ALBO -15% NA KOSZYK)
+  ============================================================
+  */
+
+  function roundMoney(value) {
+
+    return Math.round(Number(value || 0) * 100) / 100;
+
+  }
+
+  function firstLineQuantity(firstProduct) {
+
+    var lines = readCartLines();
+
+    for (var i = 0; i < lines.length; i++) {
+      if (Number(lines[i].productId) === Number(firstProduct.sourceId)) {
+        return Math.max(1, Number(lines[i].quantity) || 1);
+      }
+    }
+
+    return 1;
+
+  }
+
+  /*
+  Identyfikator klienta dla puli CK15: ten sam klient dostaje
+  ten sam kod i nie zużywa kolejnego wydania.
+  */
+
+  function cartCodeToken() {
+
+    var token = "";
+
+    try {
+      token = PW.localStorage.getItem(CART_TOKEN_STORAGE_KEY) || "";
+    } catch (error) {}
+
+    if (!/^[A-Za-z0-9_-]{12,64}$/.test(token)) {
+
+      token =
+        "c" + Date.now().toString(36) +
+        Math.random().toString(36).slice(2, 12);
+
+      try {
+        PW.localStorage.setItem(CART_TOKEN_STORAGE_KEY, token);
+      } catch (error) {}
+
+    }
+
+    return token;
+
+  }
+
+  function showDiscountChoice(root, firstProduct, secondKey) {
+
+    if (actionBusy) {
+      return;
+    }
+
+    var panel =
+      root.querySelector(".duet15-choice");
+
+    var secondProduct =
+      products.find(
+        function (product) {
+          return product.key === secondKey;
+        }
+      );
+
+    if (!panel || !secondProduct) {
+      return;
+    }
+
+    var quantity = firstLineQuantity(firstProduct);
+
+    var duetSaving =
+      roundMoney(
+        Number(firstProduct.regularPrice) -
+        Number(firstProduct.promoPrice)
+      );
+
+    var cartTotal =
+      roundMoney(
+        Number(firstProduct.regularPrice) * quantity +
+        Number(secondProduct.regularPrice)
+      );
+
+    var cartSaving =
+      roundMoney(cartTotal * CART_DISCOUNT_PERCENT / 100);
+
+    var cartAvailable =
+      cartTotal >= CART_CODE_MIN_TOTAL;
+
+    var duetBetter =
+      !cartAvailable || duetSaving >= cartSaving;
+
+    Array.prototype.forEach.call(
+      root.querySelectorAll(".duet15-card"),
+      function (card) {
+        var button = card.querySelector(".duet15-add");
+        card.setAttribute(
+          "data-selected",
+          button && button.getAttribute("data-key") === secondKey ? "1" : "0"
+        );
+      }
+    );
+
+    panel.setAttribute("data-show", "1");
+
+    panel.innerHTML =
+
+      '<div class="duet15-choice-head">' +
+        '<span>Wybierz rabat dla zestawu: <strong>' +
+          escapeHtml(shortName(firstProduct)) +
+          ' + ' +
+          escapeHtml(shortName(secondProduct)) +
+        '</strong></span>' +
+        '<button class="duet15-choice-cancel" type="button">Zmień produkt</button>' +
+      '</div>' +
+
+      '<div class="duet15-choice-grid">' +
+
+        '<div class="duet15-choice-card" data-best="' + (duetBetter ? "1" : "0") + '">' +
+          (duetBetter ? '<div class="duet15-choice-badge">Korzystniej</div>' : '') +
+          '<div class="duet15-choice-title">-' + DISCOUNT_PERCENT + '% na ' +
+            escapeHtml(shortName(firstProduct)) +
+          '</div>' +
+          '<div class="duet15-choice-save">oszczędzasz ' + money(duetSaving) + '</div>' +
+          '<div class="duet15-choice-note">' + escapeHtml(shortName(secondProduct)) + ' w zwykłej cenie</div>' +
+          '<button class="duet15-choice-btn" type="button" data-mode="duet">Wybieram -' + DISCOUNT_PERCENT + '%</button>' +
+        '</div>' +
+
+        '<div class="duet15-choice-card" data-best="' + (duetBetter ? "0" : "1") + '"' +
+          (cartAvailable ? '' : ' data-disabled="1"') + '>' +
+          (!duetBetter ? '<div class="duet15-choice-badge">Korzystniej</div>' : '') +
+          '<div class="duet15-choice-title">-' + CART_DISCOUNT_PERCENT + '% na cały koszyk</div>' +
+          '<div class="duet15-choice-save">' +
+            (cartAvailable
+              ? 'oszczędzasz ' + money(cartSaving)
+              : 'od ' + money(CART_CODE_MIN_TOTAL)) +
+          '</div>' +
+          '<div class="duet15-choice-note">' +
+            (cartAvailable
+              ? 'wartość koszyka ' + money(cartTotal)
+              : 'wartość zestawu ' + money(cartTotal) + ' jest za niska') +
+          '</div>' +
+          '<button class="duet15-choice-btn" type="button" data-mode="cart"' +
+            (cartAvailable ? '' : ' disabled') + '>Wybieram -' + CART_DISCOUNT_PERCENT + '%</button>' +
+        '</div>' +
+
+      '</div>';
+
+    panel.querySelector(".duet15-choice-cancel").addEventListener(
+      "click",
+      function () {
+        panel.setAttribute("data-show", "0");
+        panel.innerHTML = "";
+        Array.prototype.forEach.call(
+          root.querySelectorAll(".duet15-card"),
+          function (card) {
+            card.setAttribute("data-selected", "0");
+          }
+        );
+      }
+    );
+
+    Array.prototype.forEach.call(
+      panel.querySelectorAll(".duet15-choice-btn"),
+      function (button) {
+
+        button.addEventListener(
+          "click",
+          function () {
+
+            trackModuleEvent(
+              "duet15",
+              button.getAttribute("data-mode") === "cart"
+                ? "choice_cart15"
+                : "choice_duet20",
+              firstProduct.sourceId,
+              secondProduct.sourceId
+            );
+
+            if (button.getAttribute("data-mode") === "cart") {
+              activateCartDiscount(firstProduct, secondKey, button, false);
+            } else {
+              activatePromotion(firstProduct, secondKey, button, false);
+            }
+
+          }
+        );
+
+      }
+    );
+
+    try {
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (error) {}
+
+  }
+
+  /*
+  Opcja B: drugi produkt w zwykłej cenie + kod CK15
+  na cały koszyk. Pierwszy produkt zostaje zwykły (bez PROMO).
+  */
+
+  async function activateCartDiscount(
+    firstProductAtRender,
+    secondKey,
+    clickedButton,
+    fromResume
+  ) {
+
+    if (actionBusy) {
+      return;
+    }
+
+    actionBusy = true;
+
+    var buttons =
+      PD.querySelectorAll(
+        "#" + ROOT_ID + " .duet15-add, #" + ROOT_ID + " .duet15-choice-btn"
+      );
+
+    Array.prototype.forEach.call(
+      buttons,
+      function (button) {
+        button.disabled = true;
+      }
+    );
+
+    var clickedLabel = clickedButton.textContent;
+
+    clickedButton.textContent = "Dodaję...";
+
+    try {
+
+      var currentDiscountCode =
+        getActiveDiscountCode();
+
+      if (
+        currentDiscountCode &&
+        !isModuleCode(currentDiscountCode)
+      ) {
+        throw new Error(
+          "Usuń obecny kod rabatowy, aby skorzystać z rabatu -" + CART_DISCOUNT_PERCENT + "%."
+        );
+      }
+
+      var lines = readCartLines();
+
+      var normalLines =
+        lines.filter(
+          function (line) {
+            return !!sourceById[Number(line.productId)];
+          }
+        );
+
+      var promoLines =
+        lines.filter(
+          function (line) {
+            return !!promoById[Number(line.productId)];
+          }
+        );
+
+      if (
+        promoLines.length !== 0 ||
+        normalLines.length !== 1
+      ) {
+        throw new Error(
+          "Zawartość koszyka uległa zmianie. Odśwież stronę."
+        );
+      }
+
+      var firstLine = normalLines[0];
+
+      var firstProduct =
+        sourceById[Number(firstLine.productId)];
+
+      var secondProduct =
+        products.find(
+          function (product) {
+            return product.key === secondKey;
+          }
+        );
+
+      if (!firstProduct || !secondProduct) {
+        throw new Error(
+          "Nie udało się odczytać wybranych produktów."
+        );
+      }
+
+      if (firstProduct.key === secondProduct.key) {
+        throw new Error("Wybierz inny produkt.");
+      }
+
+      if (!fromResume) {
+        trackModuleEvent(
+          "duet15",
+          "cart15_click",
+          firstProduct.sourceId,
+          secondProduct.sourceId
+        );
+      }
+
+      var total =
+        roundMoney(
+          Number(firstProduct.regularPrice) *
+            Math.max(1, Number(firstLine.quantity) || 1) +
+          Number(secondProduct.regularPrice)
+        );
+
+
+      /*
+      Kod pobieramy PRZED zmianą koszyka, żeby nie dodawać
+      produktu, jeśli kodu nie ma.
+      */
+
+      setStatus("Przygotowuję rabat -" + CART_DISCOUNT_PERCENT + "%...", false);
+
+      var codeData =
+        await workerJSON(
+          CART_CODE_URL,
+          {
+            method: "POST",
+            cache: "no-store",
+            headers: {
+              "Accept": "application/json",
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              token: cartCodeToken(),
+              total: total
+            })
+          }
+        );
+
+      var discountCode =
+        String(codeData.code || "").trim();
+
+      if (!discountCode || !isCartCode(discountCode)) {
+        throw new Error(
+          "Brak kodu -" + CART_DISCOUNT_PERCENT + "% dla wartości koszyka " + money(total) + "."
+        );
+      }
+
+      setStatus("Sprawdzam koszyk...", false);
+
+      var cartId =
+        await resolveCartId(6000);
+
+      if (!cartId) {
+
+        console.warn(
+          "DUET15 (-15%): brak ID koszyka",
+          cartIdDiagnostics()
+        );
+
+        trackModuleEvent(
+          "duet15",
+          "cart15_error_cart_id",
+          firstProduct.sourceId,
+          secondProduct.sourceId
+        );
+
+        if (
+          !fromResume &&
+          savePending(firstProduct.key, secondProduct.key, "cart")
+        ) {
+
+          setStatus(
+            "Odświeżam koszyk i ponawiam...",
+            false
+          );
+
+          await delay(400);
+
+          PW.location.reload();
+
+          return;
+
+        }
+
+        throw new Error(
+          "Nie udało się odczytać koszyka. Odśwież stronę i spróbuj ponownie."
+        );
+
+      }
+
+      setStatus("Dodaję wybrany produkt...", false);
+
+      await addProductToCart(
+        cartId,
+        secondProduct.sourceId
+      );
+
+      await delay(650);
+
+      setStatus("Naliczam " + CART_DISCOUNT_PERCENT + "% rabatu na cały koszyk...", false);
+
+      await applyDiscountCode(discountCode);
+
+      trackModuleEvent(
+        "duet15",
+        "cart15_success",
+        firstProduct.sourceId,
+        secondProduct.sourceId
+      );
+
+      setStatus(
+        "Gotowe. " + CART_DISCOUNT_PERCENT + "% rabatu zostało naliczone na cały koszyk.",
+        false
+      );
+
+      await delay(650);
+
+      PW.location.reload();
+
+    } catch (error) {
+
+      console.error(
+        "COBBO DUET15 (-15%) activation:",
+        error
+      );
+
+      setStatus(
+        error.message ||
+        "Nie udało się naliczyć rabatu.",
+        true
+      );
+
+      Array.prototype.forEach.call(
+        buttons,
+        function (button) {
+          if (button.getAttribute("data-mode") === "cart") {
+            var card = button.closest(".duet15-choice-card");
+            button.disabled = !!(card && card.getAttribute("data-disabled") === "1");
+          } else {
+            button.disabled = false;
+          }
+        }
+      );
+
+      clickedButton.textContent = clickedLabel;
+
+      actionBusy = false;
 
     }
 
@@ -3221,7 +3955,9 @@
     actionBusy = true;
 
     var buttons =
-      PD.querySelectorAll("#" + ROOT_ID + " .duet15-add");
+      PD.querySelectorAll(
+        "#" + ROOT_ID + " .duet15-add, #" + ROOT_ID + " .duet15-choice-btn"
+      );
 
     Array.prototype.forEach.call(
       buttons,
@@ -3229,6 +3965,8 @@
         button.disabled = true;
       }
     );
+
+    var clickedLabel = clickedButton.textContent;
 
     clickedButton.textContent = "Dodaję...";
 
@@ -3239,7 +3977,7 @@
 
       if (
         currentDiscountCode &&
-        !isDuetCode(currentDiscountCode)
+        !isModuleCode(currentDiscountCode)
       ) {
         throw new Error(
           "Usuń obecny kod rabatowy, aby skorzystać z promocji " + PROMO_NAME + "."
@@ -3364,7 +4102,7 @@
 
         if (
           !fromResume &&
-          savePending(firstProduct.key, secondProduct.key)
+          savePending(firstProduct.key, secondProduct.key, "duet")
         ) {
 
           setStatus(
@@ -3439,7 +4177,7 @@
 
 
       /*
-      Stosujemy losowy kod D15.
+      Stosujemy losowy kod D20.
       */
 
       setStatus("Naliczam " + DISCOUNT_PERCENT + "% rabatu...", false);
@@ -3482,7 +4220,7 @@
         }
       );
 
-      clickedButton.textContent = "Dobierz";
+      clickedButton.textContent = clickedLabel;
 
       actionBusy = false;
 
@@ -3535,7 +4273,7 @@
 
       if (!lines.length) {
 
-        if (isDuetCode(getActiveDiscountCode())) {
+        if (isModuleCode(getActiveDiscountCode())) {
           await removeDiscountCode();
         }
 
@@ -3628,6 +4366,23 @@
         var activePromoProduct =
           promoById[Number(promoLines[0].productId)];
 
+        /*
+        v9.3: stary kod D15 (15%) w koszyku zdejmujemy,
+        a w jego miejsce auto-naprawa wstawia aktualny kod D20.
+        */
+
+        if (isLegacyDuetCode(activeCode)) {
+
+          console.log(
+            "DUET15: stary kod " + activeCode + " - podmieniam na aktualny."
+          );
+
+          await removeDiscountCode();
+
+          activeCode = getActiveDiscountCode();
+
+        }
+
         if (!activeCode) {
 
           await repairPromoCodeIfNeeded(lines);
@@ -3638,7 +4393,7 @@
 
         }
 
-        if (isDuetCode(activeCode)) {
+        if (isCurrentDuetCode(activeCode)) {
 
           renderActivePromotion(activePromoProduct);
 
@@ -3662,6 +4417,38 @@
       Standardowy start:
       dokładnie jeden zwykły produkt z promocji.
       */
+
+      /*
+      v9.4: aktywny kod -15% na cały koszyk.
+      Zostawiamy go, dopóki w koszyku są co najmniej
+      2 sztuki produktów. Przy jednej sztuce zdejmujemy go
+      (rabat dotyczy zestawu, nie pojedynczego produktu).
+      */
+
+      if (isCartCode(activeCode)) {
+
+        var totalQuantity =
+          lines.reduce(
+            function (sum, line) {
+              return sum + Math.max(1, Number(line.quantity) || 1);
+            },
+            0
+          );
+
+        if (totalQuantity >= 2) {
+          removeModule();
+          return;
+        }
+
+        console.log(
+          "DUET15: w koszyku została jedna sztuka - zdejmuję kod " + activeCode + "."
+        );
+
+        await removeDiscountCode();
+
+        activeCode = getActiveDiscountCode();
+
+      }
 
       if (
         promoLines.length === 0 &&
