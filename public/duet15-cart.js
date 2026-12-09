@@ -181,31 +181,31 @@
     "gt1": {
       shortName: "COBBO Aquelo",
       image:
-        "https://cobbo.pl/images/cobbo/6000-7000/Bezprzewodowy-mop-elektryczny-COBBO-Aquelo_%5B6826%5D_480.jpg"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/aquelo-clean.webp"
     },
 
     "gt2": {
       shortName: "COBBO Aquelo PRO",
       image:
-        "https://cobbo.pl/images/cobbo/6000-7000/Bezprzewodowy-mop-elektryczny-COBBO-Aquelo-PRO_%5B6833%5D_480.jpg"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/aquelo-pro-clean.webp"
     },
 
     "smartfry360": {
       shortName: "SMART FRY 360 AI",
       image:
-        "https://cobbo.pl/create_size_image.php?img=images/cobbo/6000-7000/Frytkownica-beztluszczowa-COBBO-SMART-FRY-360-AI-15_[6546]_600.jpg"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/min-airfry.webp"
     },
 
     "k1": {
       shortName: "Kuweta K1",
       image:
-        "https://cobbo.pl/images/cobbo/5000-6000/Inteligentna-kuweta-samoczyszczaca-COBBO-K1_%5B5589%5D_480.jpg"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/k1-clean.webp"
     },
 
     "k2": {
       shortName: "Kuweta K2",
       image:
-        "https://cobbo.pl/images/cobbo/5000-6000/Inteligentna-kuweta-samoczyszczaca-K2_%5B5426%5D_480.jpg"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/k2-clean.webp"
     },
 
     "ultra-steam-uv": {
@@ -229,7 +229,7 @@
     "m5-vapor": {
       shortName: "M5 VAPOR+",
       image:
-        "https://cobbo.pl/images/cobbo/4000-5000/Odkurzacz-pioracy-z-funkcja-pary-M5-VAPOR_%5B4731%5D_480.jpg"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/min1(1).png"
     },
 
     "steam-compact": {
@@ -244,16 +244,10 @@
         "https://cobbo.pl/create_size_image.php?img=images/cobbo/6000-7000/Prasowalnica-parowa-COBBO-Steam-One-PRO-40-15_[6616]_600.jpg"
     },
 
-    "e5": {
-      shortName: "COBBO e5",
-      image:
-        "https://cobbo.pl/images/cobbo/2000-3000/Robot-do-mycia-okien-COBBO-e5_%5B2595%5D_480.jpg"
-    },
-
     "e6-pro": {
       shortName: "COBBO e6 PRO",
       image:
-        "https://cobbo.pl/images/cobbo/6000-7000/Robot-do-mycia-okien-COBBO-e6-PRO_%5B6453%5D_480.jpg"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/min-gwarancja2.png"
     },
 
     "e6-slim": {
@@ -271,7 +265,7 @@
     "i6": {
       shortName: "COBBO i6",
       image:
-        "https://cobbo.pl/images/cobbo/6000-7000/Robot-do-mycia-okien-ze-stacja-ladujaca-COBBO-i6_%5B6877%5D_480.jpg"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/172853127140517af577e.jpg"
     },
 
     "q6": {
@@ -301,7 +295,7 @@
     "pro28-elite": {
       shortName: "PRO 28 ELITE",
       image:
-        "https://cobbo.pl/images/cobbo/6000-7000/Robot-odkurzajaco-mopujacy-COBBO-PRO-28-ELITE_%5B6436%5D_480.jpg"
+        "https://cobbo.pl/images/cobbo/6000-7000/Robot-odkurzajaco-mopujacy-COBBO-PRO-28-ELITE_%5B6214%5D_480.jpg"
     },
 
     "h7": {
@@ -319,7 +313,7 @@
     "s4": {
       shortName: "S4 ProAir",
       image:
-        "https://cobbo.pl/create_size_image.php?img=images/cobbo/6000-7000/Prostownica-powietrzna-do-wlosow-COBBO-ProAir-S4_[6743]_600.jpg"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/min-s4-clean.webp"
     },
 
     "TP7": {
