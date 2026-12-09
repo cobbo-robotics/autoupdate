@@ -277,7 +277,7 @@
     "q6-pro": {
       shortName: "COBBO Q6 PRO",
       image:
-        "https://cobbo.pl/images/cobbo/6000-7000/Robot-do-mycia-okien-COBBO-Q6-PRO_%5B6454%5D_480.jpg"
+        "https://cobbo.pl/upload/cobbo/images/czyste-min/min1(1).png"
     },
 
     "7-black-pro": {
