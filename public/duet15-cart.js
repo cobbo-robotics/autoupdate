@@ -4515,6 +4515,90 @@
       textNode.nodeValue = textNode.nodeValue.split(code).join(label);
     });
 
+    maskCouponInputs(code, label);
+
+  }
+
+  /*
+  v9.8: pole "Mam kupon rabatowy" pokazuje kod jako placeholder
+  albo wartość pola. Placeholder podmieniamy, a wartość zasłaniamy
+  nakładką z nazwą rabatu (wartości nie ruszamy, bo używa jej Sky-Shop).
+  */
+
+  var MASK_STYLE_ID = "cobbo-duet15-mask-style";
+
+  function ensureMaskStyle() {
+
+    if (PD.getElementById(MASK_STYLE_ID)) return;
+
+    var style = PD.createElement("style");
+    style.id = MASK_STYLE_ID;
+    style.textContent =
+      "input[data-cobbo-masked]{color:transparent!important;-webkit-text-fill-color:transparent!important;}" +
+      "input[data-cobbo-masked]::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;}" +
+      ".cobbo-code-mask{position:absolute;display:flex;align-items:center;pointer-events:none;" +
+      "padding:0 10px;font-size:14px;font-weight:600;color:#111;white-space:nowrap;overflow:hidden;z-index:2;box-sizing:border-box;}";
+    PD.head.appendChild(style);
+
+  }
+
+  function maskCouponInputs(code, label) {
+
+    var upper = String(code).toUpperCase();
+
+    Array.prototype.forEach.call(PD.querySelectorAll("input"), function (input) {
+
+      var value = String(input.value || "").trim().toUpperCase();
+      var placeholder = String(input.getAttribute("placeholder") || "").trim().toUpperCase();
+
+      if (value !== upper && placeholder !== upper) return;
+
+      ensureMaskStyle();
+      input.setAttribute("data-cobbo-masked", "1");
+
+      var parent = input.parentNode;
+      if (!parent) return;
+
+      if (PW.getComputedStyle(parent).position === "static") {
+        parent.style.position = "relative";
+      }
+
+      var mask = parent.querySelector(":scope > .cobbo-code-mask");
+
+      if (!mask) {
+        mask = PD.createElement("span");
+        mask.className = "cobbo-code-mask";
+        parent.appendChild(mask);
+      }
+
+      mask.textContent = label;
+      mask.style.left = input.offsetLeft + "px";
+      mask.style.top = input.offsetTop + "px";
+      mask.style.width = input.offsetWidth + "px";
+      mask.style.height = input.offsetHeight + "px";
+
+    });
+
+  }
+
+  function unmaskCouponInputs(activeCode) {
+
+    var upper = String(activeCode || "").toUpperCase();
+
+    Array.prototype.forEach.call(PD.querySelectorAll("input[data-cobbo-masked]"), function (input) {
+
+      var value = String(input.value || "").trim().toUpperCase();
+      var placeholder = String(input.getAttribute("placeholder") || "").trim().toUpperCase();
+
+      if (upper && (value === upper || placeholder === upper)) return;
+
+      input.removeAttribute("data-cobbo-masked");
+
+      var mask = input.parentNode && input.parentNode.querySelector(":scope > .cobbo-code-mask");
+      if (mask) mask.parentNode.removeChild(mask);
+
+    });
+
   }
 
   async function refreshModule() {
@@ -4593,6 +4677,7 @@
       loadKreatorDevices();
 
       try {
+        unmaskCouponInputs(isModuleCode(activeCode) ? activeCode : "");
         maskDiscountCode(activeCode);
       } catch (maskError) {}
 
