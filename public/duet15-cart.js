@@ -4581,6 +4581,34 @@
 
   }
 
+  /*
+  v9.9: osobny, szybki strażnik (co 150 ms) - zasłania pole kuponu
+  zaraz po tym, jak Sky-Shop wpisze kod, bez czekania na odświeżenie modułu.
+  */
+
+  function codeLabel(code) {
+    return isCartCode(code)
+      ? "Rabat zestawowy -" + CART_DISCOUNT_PERCENT + "%"
+      : PROMO_NAME + " -" + DISCOUNT_PERCENT + "%";
+  }
+
+  function startMaskWatcher() {
+
+    ensureMaskStyle();
+
+    setInterval(function () {
+      try {
+        Array.prototype.forEach.call(PD.querySelectorAll("input"), function (input) {
+          var shown = String(input.value || input.getAttribute("placeholder") || "").trim();
+          if (shown && isModuleCode(shown)) {
+            maskCouponInputs(shown, codeLabel(shown));
+          }
+        });
+      } catch (e) {}
+    }, 150);
+
+  }
+
   function unmaskCouponInputs(activeCode) {
 
     var upper = String(activeCode || "").toUpperCase();
@@ -4591,6 +4619,7 @@
       var placeholder = String(input.getAttribute("placeholder") || "").trim().toUpperCase();
 
       if (upper && (value === upper || placeholder === upper)) return;
+      if (isModuleCode(value) || isModuleCode(placeholder)) return;
 
       input.removeAttribute("data-cobbo-masked");
 
@@ -5054,6 +5083,8 @@
   }
 
   startCartIdSniffer();
+
+  startMaskWatcher();
 
   loadPromoConfig().then(function () {
 
