@@ -165,6 +165,9 @@
 
   var CART_LEGACY_PREFIXES = [];
 
+  var KREATOR_PRODUCTS_URL =
+    "https://cobbo-promo-products.biuro-technology.workers.dev/products";
+
   var PROMO_CONFIG_URL =
     "https://cobbo-kreator.biuro-technology.workers.dev/api/config";
 
@@ -4411,6 +4414,109 @@
   ============================================================
   */
 
+  /*
+  v9.7: lista urządzeń kreatora zestawów (cobbo-promo-products).
+  Uzupełnia listę DUET przy liczeniu urządzeń w koszyku.
+  */
+
+  var kreatorDeviceIds = null;
+  var kreatorDevicesLoading = false;
+
+  function loadKreatorDevices() {
+
+    if (kreatorDeviceIds || kreatorDevicesLoading) return;
+
+    kreatorDevicesLoading = true;
+
+    fetch(KREATOR_PRODUCTS_URL, { credentials: "omit" })
+      .then(function (res) { return res.json(); })
+      .then(function (payload) {
+
+        var list =
+          Array.isArray(payload) ? payload :
+          Array.isArray(payload && payload.products) ? payload.products :
+          Array.isArray(payload && payload.data) ? payload.data :
+          (payload && payload.products && typeof payload.products === "object") ? Object.keys(payload.products).map(function (k) { return payload.products[k]; }) :
+          [];
+
+        var ids = {};
+
+        list.forEach(function (raw) {
+          var id = Number(raw && (raw.id || raw.productId || raw.product_id));
+          if (id && raw.active !== false && raw.promo20Active !== false) ids[id] = true;
+        });
+
+        kreatorDeviceIds = ids;
+
+      })
+      .catch(function () {})
+      .then(function () { kreatorDevicesLoading = false; });
+
+  }
+
+  function isDeviceLine(line) {
+
+    var id = Number(line.productId);
+
+    return !!(
+      sourceById[id] ||
+      promoById[id] ||
+      (kreatorDeviceIds && kreatorDeviceIds[id])
+    );
+
+  }
+
+  function countDevices(lines) {
+
+    var known = products.length || kreatorDeviceIds;
+
+    return lines.reduce(
+      function (sum, line) {
+        // Bez żadnej listy urządzeń liczymy wszystkie pozycje (jak w v9.4).
+        if (known && !isDeviceLine(line)) return sum;
+        return sum + Math.max(1, Number(line.quantity) || 1);
+      },
+      0
+    );
+
+  }
+
+  /*
+  v9.7: w podsumowaniu koszyka zamiast kodu (np. CK15-94266FEE8E)
+  pokazujemy nazwę rabatu, żeby kodu nie dało się łatwo przepisać.
+  */
+
+  function maskDiscountCode(code) {
+
+    if (!code || !isModuleCode(code)) return;
+
+    var label = isCartCode(code)
+      ? "Rabat zestawowy -" + CART_DISCOUNT_PERCENT + "%"
+      : PROMO_NAME + " -" + DISCOUNT_PERCENT + "%";
+
+    var root = PD.body;
+
+    if (!root || !PD.createTreeWalker) return;
+
+    var walker = PD.createTreeWalker(root, 4, null);
+    var hits = [];
+    var node;
+
+    while ((node = walker.nextNode())) {
+      if (node.nodeValue && node.nodeValue.indexOf(code) !== -1) {
+        var parent = node.parentNode;
+        if (parent && /^(SCRIPT|STYLE|TEXTAREA)$/i.test(parent.nodeName)) continue;
+        if (parent && parent.closest && parent.closest("#" + ROOT_ID)) continue;
+        hits.push(node);
+      }
+    }
+
+    hits.forEach(function (textNode) {
+      textNode.nodeValue = textNode.nodeValue.split(code).join(label);
+    });
+
+  }
+
   async function refreshModule() {
 
     if (refreshBusy || actionBusy || rollbackBusy) {
@@ -4422,6 +4528,11 @@
     try {
 
       if (!products.length) {
+        /*
+        v9.7: gdy Worker DUET nie odpowiada, i tak sprawdzamy
+        kod rabatu na cały koszyk (niżej), zamiast przerywać.
+        */
+        try {
 
         var data =
           await workerJSON(
@@ -4439,6 +4550,9 @@
 
         buildIndexes();
 
+        } catch (pricesError) {
+          console.warn("DUET15: brak cen z Workera.", pricesError);
+        }
       }
 
       var lines = readCartLines();
@@ -4475,6 +4589,12 @@
         );
 
       var activeCode = getActiveDiscountCode();
+
+      loadKreatorDevices();
+
+      try {
+        maskDiscountCode(activeCode);
+      } catch (maskError) {}
 
 
       /*
@@ -4604,13 +4724,12 @@
 
       if (isCartCode(activeCode)) {
 
-        var totalQuantity =
-          lines.reduce(
-            function (sum, line) {
-              return sum + Math.max(1, Number(line.quantity) || 1);
-            },
-            0
-          );
+        /*
+        v9.7: liczymy tylko URZĄDZENIA (produkty z listy promocji
+        DUET albo kreatora zestawów). Akcesoria, płyny i gratisy
+        nie liczą się do "2 urządzeń".
+        */
+        var totalQuantity = countDevices(lines);
 
         if (totalQuantity >= 2) {
           removeModule();
