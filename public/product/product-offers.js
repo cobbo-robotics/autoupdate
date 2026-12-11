@@ -3,7 +3,13 @@
 
   /* =========================================================
      COBBO PRODUCT OFFERS
-     PayU + Gwarancja + -10% + -15%
+     PayU + Gwarancja / Święta + -10% + -15%
+
+     Na czas promocji świątecznej kafelek "DOKUP GWARANCJĘ"
+     jest zastąpiony kafelkiem "Wybierz prezent do 990 zł"
+     (CONFIG.christmas). Dane gwarancji zostają w CONFIG,
+     wystarczy przełączyć CONFIG.christmas.active na false,
+     a CONFIG.showWarranty na true.
   ========================================================= */
 
 
@@ -12,6 +18,19 @@
   ========================================================= */
 
   const CONFIG = {
+
+    /* PROMOCJA ŚWIĄTECZNA: kafelek zamiast gwarancji.
+       Po świętach: active: false i showWarranty: true. */
+    christmas: {
+      active: true,
+      url: "https://cobbo.pl/news/n/1749/Regulaminy-promocji-Swiateczne-Prezenty",
+      top: "Dodaj produkt do koszyka",
+      main: "WYBIERZ PREZENT",
+      value: "DO 990 ZŁ"
+    },
+
+    /* Kafelek "DOKUP GWARANCJĘ" (dane w warrantyByProductId niżej). */
+    showWarranty: false,
 
     payu: {
       posId: "4149561",
@@ -648,8 +667,34 @@
           );
 
         transition:
-          transform .18s ease,
-          box-shadow .18s ease;
+          transform .22s ease,
+          box-shadow .22s ease;
+      }
+
+
+      /* ==========================================
+         BLASK PO NAJECHANIU (wszystkie kafelki)
+      ========================================== */
+
+      #${GRID_ID}
+      .cobbo-offer-card::after {
+
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -60%;
+        width: 50%;
+        z-index: 3;
+        pointer-events: none;
+        background: linear-gradient(
+          105deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 255, 255, .26) 50%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        transform: skewX(-18deg);
+        opacity: 0;
       }
 
 
@@ -662,17 +707,40 @@
         .cobbo-offer-payu:hover {
 
           transform:
-            translateY(-2px);
+            translateY(-3px) scale(1.03);
 
           box-shadow:
-            0 9px 22px
-            rgba(
-              0,
-              0,
-              0,
-              .19
-            );
+            0 12px 26px rgba(0, 0, 0, .22),
+            0 0 0 1px rgba(240, 201, 77, .35);
         }
+
+
+        #${GRID_ID}
+        .cobbo-offer-card:hover::after {
+
+          opacity: 1;
+          animation: cobboOfferShine .75s ease forwards;
+        }
+
+
+        #${GRID_ID}
+        .cobbo-offer-card:hover .cobbo-offer-ghost {
+
+          transform: scale(1.08) rotate(-4deg);
+        }
+      }
+
+
+      #${GRID_ID}
+      .cobbo-offer-card:active {
+
+        transform: scale(.98);
+      }
+
+
+      @keyframes cobboOfferShine {
+        from { left: -60%; }
+        to { left: 130%; }
       }
 
 
@@ -756,6 +824,9 @@
             255,
             .10
           );
+
+        transition:
+          transform .35s ease;
       }
 
 
@@ -1348,6 +1419,240 @@
 
 
       /* ==========================================
+         ŚWIĘTA (kafelek zamiast gwarancji)
+      ========================================== */
+
+      #${GRID_ID}
+      .cobbo-offer-xmas {
+
+        background:
+          radial-gradient(
+            circle at 85% 15%,
+            rgba(201, 164, 76, .25) 0%,
+            rgba(201, 164, 76, 0) 45%
+          ),
+          linear-gradient(
+            135deg,
+            #8c2331 0%,
+            #561320 100%
+          );
+
+        border-color:
+          rgba(201, 164, 76, .45);
+
+        cursor:
+          pointer;
+      }
+
+
+      #${GRID_ID}
+      .cobbo-offer-xmas::before {
+
+        background:
+          repeating-linear-gradient(
+            -45deg,
+            #c9a44c 0 5px,
+            #1f4a3a 5px 10px
+          );
+      }
+
+
+      #${GRID_ID}
+      .cobbo-offer-xmas .cobbo-offer-ghost {
+
+        right: 2px;
+        bottom: -14px;
+        font-size: 78px;
+        letter-spacing: 0;
+        color: rgba(233, 205, 126, .22);
+        animation: cobboStarIdle 3.2s ease-in-out infinite;
+      }
+
+
+      #${GRID_ID}
+      .cobbo-xmas-top {
+
+        display: block;
+        margin: 0 0 5px;
+        color: #f3e6c4;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.15;
+      }
+
+
+      #${GRID_ID}
+      .cobbo-xmas-main {
+
+        display: block;
+        color: #ffffff;
+        font-size: 18px;
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -.5px;
+        text-transform: uppercase;
+      }
+
+
+      #${GRID_ID}
+      .cobbo-xmas-value {
+
+        display: block;
+        margin-top: 3px;
+        color: #e9cd7e;
+        font-size: 25px;
+        font-weight: 900;
+        line-height: .95;
+        letter-spacing: -1px;
+        text-transform: uppercase;
+      }
+
+
+      /* gwiazdka i śnieg */
+
+      #${GRID_ID}
+      .cobbo-xmas-star {
+
+        position: absolute;
+        top: 9px;
+        right: 12px;
+        z-index: 5;
+        width: 14px;
+        height: 14px;
+        pointer-events: none;
+        background: #f0d48a;
+        clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+        filter: drop-shadow(0 0 4px rgba(255, 228, 150, .9));
+        opacity: .75;
+        animation: cobboTwinkle 2.6s ease-in-out infinite;
+      }
+
+
+      #${GRID_ID}
+      .cobbo-xmas-snow {
+
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        overflow: hidden;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity .3s ease;
+      }
+
+
+      #${GRID_ID}
+      .cobbo-xmas-snow i {
+
+        position: absolute;
+        top: -8px;
+        display: block;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, .9);
+        animation-name: cobboSnow;
+        animation-timing-function: linear;
+        animation-iteration-count: infinite;
+        animation-play-state: paused;
+      }
+
+
+      @media (hover: hover) {
+
+        #${GRID_ID}
+        .cobbo-offer-xmas:hover .cobbo-xmas-snow {
+
+          opacity: 1;
+        }
+
+
+        #${GRID_ID}
+        .cobbo-offer-xmas:hover .cobbo-xmas-snow i {
+
+          animation-play-state: running;
+        }
+
+
+        #${GRID_ID}
+        .cobbo-offer-xmas:hover .cobbo-xmas-star {
+
+          animation: cobboTwinkleHover .9s ease-in-out infinite;
+        }
+      }
+
+
+      @keyframes cobboSnow {
+        0% { transform: translate3d(0, 0, 0); }
+        50% { transform: translate3d(6px, 70px, 0); }
+        100% { transform: translate3d(-4px, 140px, 0); }
+      }
+
+      @keyframes cobboTwinkle {
+        0%, 100% { transform: scale(.85) rotate(0deg); opacity: .55; }
+        50% { transform: scale(1.1) rotate(20deg); opacity: 1; }
+      }
+
+      @keyframes cobboTwinkleHover {
+        0%, 100% { transform: scale(1) rotate(0deg); opacity: .9; }
+        50% { transform: scale(1.5) rotate(45deg); opacity: 1; }
+      }
+
+      @keyframes cobboStarIdle {
+        0%, 100% { opacity: .75; }
+        50% { opacity: 1; }
+      }
+
+
+      @media (prefers-reduced-motion: reduce) {
+
+        #${GRID_ID} .cobbo-offer-card,
+        #${GRID_ID} .cobbo-offer-card::after,
+        #${GRID_ID} .cobbo-offer-ghost,
+        #${GRID_ID} .cobbo-xmas-star,
+        #${GRID_ID} .cobbo-xmas-snow i {
+
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+
+      @media (max-width: 480px) {
+
+        #${GRID_ID}
+        .cobbo-xmas-top {
+          font-size: 10.5px;
+          letter-spacing: -.1px;
+          white-space: nowrap;
+          margin-bottom: 4px;
+        }
+
+        #${GRID_ID}
+        .cobbo-xmas-main {
+          font-size: 15.5px;
+        }
+
+        #${GRID_ID}
+        .cobbo-xmas-value {
+          font-size: 22px;
+        }
+      }
+
+
+      @media (max-width: 350px) {
+
+        #${GRID_ID}
+        .cobbo-xmas-main {
+          font-size: 14px;
+        }
+
+        #${GRID_ID}
+        .cobbo-xmas-value {
+          font-size: 19px;
+        }
+      }
+
+
+      /* ==========================================
          MOBILE
       ========================================== */
 
@@ -1807,6 +2112,74 @@
 
 
   /* =========================================================
+     KAFELEK ŚWIĄTECZNY
+  ========================================================= */
+
+  function createChristmasCard() {
+
+    const x = CONFIG.christmas;
+
+    const card = document.createElement("a");
+    card.className = "cobbo-offer-card cobbo-offer-xmas";
+    card.href = x.url;
+
+    const snow = document.createElement("span");
+    snow.className = "cobbo-xmas-snow";
+
+    /* płatki: [left %, rozmiar px, czas s, opóźnienie s] */
+    const flakes = [
+      [6, 3, 3.4, 0], [16, 2, 2.8, 1.1], [27, 4, 4.2, .4],
+      [38, 2, 3.1, 1.7], [49, 3, 3.8, .2], [58, 2, 2.6, 1.3],
+      [67, 4, 4.4, .8], [76, 2, 3.0, .1], [85, 3, 3.6, 1.5],
+      [93, 2, 2.9, .6], [22, 2, 3.3, 2.0], [71, 3, 3.9, 2.2]
+    ];
+
+    flakes.forEach(function (f) {
+      const i = document.createElement("i");
+      i.style.left = f[0] + "%";
+      i.style.width = f[1] + "px";
+      i.style.height = f[1] + "px";
+      i.style.animationDuration = f[2] + "s";
+      i.style.animationDelay = "-" + f[3] + "s";
+      snow.appendChild(i);
+    });
+
+    const star = document.createElement("span");
+    star.className = "cobbo-xmas-star";
+
+    const ghost = document.createElement("span");
+    ghost.className = "cobbo-offer-ghost";
+    ghost.textContent = "★";
+
+    const content = document.createElement("span");
+    content.className = "cobbo-offer-content";
+
+    const top = document.createElement("span");
+    top.className = "cobbo-xmas-top";
+    top.textContent = x.top;
+
+    const main = document.createElement("span");
+    main.className = "cobbo-xmas-main";
+    main.textContent = x.main;
+
+    const value = document.createElement("span");
+    value.className = "cobbo-xmas-value";
+    value.textContent = x.value;
+
+    content.appendChild(top);
+    content.appendChild(main);
+    content.appendChild(value);
+
+    card.appendChild(snow);
+    card.appendChild(ghost);
+    card.appendChild(star);
+    card.appendChild(content);
+
+    return card;
+  }
+
+
+  /* =========================================================
      GRID
   ========================================================= */
 
@@ -1909,14 +2282,24 @@
     ===================================== */
 
     const warrantyUrl =
-      getWarrantyUrl();
+      CONFIG.showWarranty
+        ? getWarrantyUrl()
+        : null;
 
 
     let warrantyCard =
       null;
 
 
-    if (warrantyUrl) {
+    if (
+      CONFIG.christmas &&
+      CONFIG.christmas.active
+    ) {
+
+      warrantyCard =
+        createChristmasCard();
+
+    } else if (warrantyUrl) {
 
       warrantyCard =
         createCard({
