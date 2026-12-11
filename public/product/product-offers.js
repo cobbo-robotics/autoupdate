@@ -1461,10 +1461,11 @@
       .cobbo-offer-xmas .cobbo-offer-ghost {
 
         right: 2px;
-        bottom: -14px;
-        font-size: 78px;
+        bottom: -12px;
+        font-size: 0;
+        line-height: 0;
         letter-spacing: 0;
-        color: rgba(233, 205, 126, .22);
+        color: rgba(233, 205, 126, .30);
         animation: cobboStarIdle 3.2s ease-in-out infinite;
       }
 
@@ -2149,7 +2150,14 @@
 
     const ghost = document.createElement("span");
     ghost.className = "cobbo-offer-ghost";
-    ghost.textContent = "★";
+    /* duży prezent w tle (SVG, kolor z CSS) */
+    ghost.innerHTML =
+      '<svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true" fill="currentColor">' +
+      '<path d="M8 26h48v10H8z"/>' +
+      '<path d="M11 38h42v22H11z"/>' +
+      '<path d="M29 26h6v34h-6z" fill="rgba(0,0,0,.18)"/>' +
+      '<path d="M32 25c-3-8-13-14-17-9-3 4 2 9 17 9zm0 0c3-8 13-14 17-9 3 4-2 9-17 9z"/>' +
+      '</svg>';
 
     const content = document.createElement("span");
     content.className = "cobbo-offer-content";
