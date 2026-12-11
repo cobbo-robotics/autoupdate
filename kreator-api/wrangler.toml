@@ -17,3 +17,8 @@ new_sqlite_classes = ["CodePool"]
 # (Worker -> Settings -> Variables and Secrets -> Add -> Secret).
 # Opcjonalnie EXTRA_ORIGINS: dodatkowe adresy stron z kreatorem, po przecinku
 # (np. własna domena Workera autoupdate).
+
+# Lista produktów kreatora (Worker cobbo-promo-products) - połączenie Worker -> Worker.
+[[services]]
+binding = "PRODUCTS"
+service = "cobbo-promo-products"

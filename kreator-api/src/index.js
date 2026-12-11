@@ -11,6 +11,7 @@
                            body JSON: { token, ids?: [A, B], total?: number }
                            Odpowiedź: { ok, code, total, saving, percent, remaining }
                            albo { ok:false, reason: "min_total" | "pool_empty" | ..., error }
+  GET  /api/products    -> lista produktów kreatora (pośrednik do cobbo-promo-products, bez CORS)
   GET  /api/duet-code   -> losowy kod z aktualnej puli DUET (dla Workera cobbo-duet15):
                            { ok, code, percent, prefix, name }
   GET  /admin           -> panel (hasło = sekret ADMIN_KEY)
@@ -92,11 +93,18 @@ function listProducts(payload) {
   return Object.keys(payload).filter((k) => /^\d+$/.test(k)).map((k) => payload[k]);
 }
 
-async function getPriceMap() {
-  const res = await fetch(PRODUCTS_URL, {
+async function fetchProducts(env) {
+  if (env && env.PRODUCTS) {
+    return env.PRODUCTS.fetch(new Request(PRODUCTS_URL, { headers: { accept: "application/json" } }));
+  }
+  return fetch(PRODUCTS_URL, {
     headers: { accept: "application/json" },
     cf: { cacheTtl: 120, cacheEverything: true }
   });
+}
+
+async function getPriceMap(env) {
+  const res = await fetchProducts(env);
   if (!res.ok) throw new Error("products " + res.status);
   const map = new Map();
   for (const raw of listProducts(await res.json())) {
@@ -184,7 +192,7 @@ async function handleClaim(request, env, origin) {
   if (ids.length) {
     if (ids.length !== 2) return json({ ok: false, reason: "bad_request", error: "Wybierz dwa produkty." }, 400, origin);
     try {
-      const prices = await getPriceMap();
+      const prices = await getPriceMap(env);
       for (const id of ids) {
         const p = prices.get(id);
         if (!p) return json({ ok: false, reason: "product", error: "Ten produkt nie bierze udziału w promocji." }, 404, origin);
@@ -548,6 +556,24 @@ export default {
           "access-control-allow-origin": "*"
         }
       });
+    }
+
+    if (url.pathname === "/api/products") {
+      // Pośrednik dla kreatora zestawów: lista produktów bez problemów z CORS.
+      try {
+        const res = await fetchProducts(env);
+        const text = await res.text();
+        return new Response(text, {
+          status: res.status,
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": "public, max-age=60",
+            "access-control-allow-origin": "*"
+          }
+        });
+      } catch (e) {
+        return json({ ok: false, error: "Brak listy produktów." }, 502);
+      }
     }
 
     if (url.pathname === "/api/duet-code") {

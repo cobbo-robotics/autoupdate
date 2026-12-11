@@ -1071,8 +1071,25 @@
 
         callback();
       })
-      .catch(function() {
-        cobboSimpleLoadFallbackPriceData(callback);
+      .catch(function(error) {
+        /*
+          Kreator działa na innej domenie niż sklep, więc bezpośrednie zapytanie
+          może zablokować CORS. Wtedy lista idzie przez Worker cobbo-kreator.
+        */
+        console.warn("Kreator: lista produktów bezpośrednio nie działa, próbuję przez cobbo-kreator.", error);
+        fetch("https://cobbo-kreator.biuro-technology.workers.dev/api/products", { headers: { "accept": "application/json" } })
+          .then(function(response) {
+            if (!response.ok) throw new Error("cobbo-kreator " + response.status);
+            return response.json();
+          })
+          .then(function(payload) {
+            cobboSimpleProducts = cobboSimpleBuildProductsFromWorkerPayload(payload);
+            if (!cobboSimpleProducts.length) throw new Error("Pusta lista.");
+            callback();
+          })
+          .catch(function() {
+            cobboSimpleLoadFallbackPriceData(callback);
+          });
       });
     }
 
