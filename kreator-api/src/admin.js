@@ -107,6 +107,7 @@ export const ADMIN_HTML = String.raw`<!DOCTYPE html>
         <label style="flex:0 1 160px">Prefiks puli<input id="addPrefix" maxlength="10" placeholder="CK05"></label>
       </div>
       <label style="margin-top:10px">Wklej kody (z eksportu Sky-Shop, CSV albo jeden pod drugim)<textarea id="addCodes" placeholder="CK05-1A2B3C4D5E&#10;CK05-..."></textarea></label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:10px"><input type="checkbox" id="addReplace" style="width:auto;margin:0"> Zastąp wszystkie kody w tej puli (stare kody i liczniki zostaną usunięte)</label>
       <p><button id="addBtn">Dodaj kody do puli</button> <span class="muted" id="addCount"></span></p>
       <div class="msg" id="addMsg"></div>
     </div>
@@ -309,11 +310,14 @@ export const ADMIN_HTML = String.raw`<!DOCTYPE html>
   $("addBtn").onclick = function () {
     var p = parseCodes();
     if (!p.codes.length) { show($("addMsg"), "Nie znalazłem kodów zaczynających się od " + (p.prefix || "?") + "-.", false); return; }
+    p.replace = $("addReplace").checked;
+    if (p.replace && !window.confirm("Usunąć WSZYSTKIE obecne kody z puli " + p.prefix + " i zastąpić je " + p.codes.length + " nowymi?")) return;
     $("addBtn").disabled = true;
     api("/admin/api/codes", p).then(function (data) {
       $("addBtn").disabled = false;
       if (!data.ok) { show($("addMsg"), data.error || "Nie udało się dodać kodów.", false); return; }
-      show($("addMsg"), "Dodano nowych kodów: " + data.added + ". W puli " + p.prefix + " jest teraz " + data.total + ".", true);
+      show($("addMsg"), (p.replace ? "Pula " + p.prefix + " zastąpiona. " : "Dodano nowych kodów: " + data.added + ". ") + "W puli " + p.prefix + " jest teraz " + data.total + ".", true);
+      $("addReplace").checked = false;
       $("addCodes").value = "";
       updateCount();
       load(false);

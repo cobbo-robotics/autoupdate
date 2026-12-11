@@ -361,7 +361,7 @@ async function handleAddCodes(request, env) {
 
   if (!codes.length) return json({ ok: false, error: "Nie znalazłem kodów zaczynających się od " + prefix + "-." }, 400);
 
-  const res = await poolCall(env, prefix, "add", { codes });
+  const res = await poolCall(env, prefix, body.replace ? "replace" : "add", { codes });
 
   const listKey = body.kind === "duet" ? "duetPools" : "pools";
   const cfg = await getConfig(env);
@@ -485,6 +485,18 @@ export class CodePool {
       await this.storage.put("codes", all);
       await this.storage.put("counts", counts);
       return Response.json({ ok: true, added: fresh.length, total: all.length });
+    }
+
+    if (url.pathname === "/replace") {
+      // Podmiana całej puli: nowe kody z licznikami 0, stare (i zapamiętane tokeny) usunięte.
+      // Uwaga: pule D20 i CK15 mają kody wpisane w Workerze - te wrócą przy kolejnym odczycie.
+      const codes = Array.from(new Set(body.codes || []));
+      await this.storage.deleteAll();
+      const counts = {};
+      for (const c of codes) counts[c] = 0;
+      await this.storage.put("codes", codes);
+      await this.storage.put("counts", counts);
+      return Response.json({ ok: true, added: codes.length, total: codes.length, replaced: true });
     }
 
     if (url.pathname === "/random") {
