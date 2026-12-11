@@ -991,8 +991,8 @@
         background:
           linear-gradient(
             135deg,
-            #0f6339 0%,
-            #094225 100%
+            #2c4a3f 0%,
+            #1b3029 100%
           );
 
         cursor:
@@ -1356,8 +1356,8 @@
         background:
           linear-gradient(
             135deg,
-            #ef0715 0%,
-            #c0000c 100%
+            #3a4150 0%,
+            #22272f 100%
           );
 
         cursor:
@@ -1428,20 +1428,47 @@
         background:
           radial-gradient(
             circle at 85% 15%,
-            rgba(201, 164, 76, .25) 0%,
-            rgba(201, 164, 76, 0) 45%
+            rgba(255, 214, 120, .38) 0%,
+            rgba(255, 214, 120, 0) 48%
           ),
           linear-gradient(
             135deg,
-            #8c2331 0%,
-            #561320 100%
+            #d41c34 0%,
+            #a3132a 55%,
+            #7a0f20 100%
           );
 
-        border-color:
-          rgba(201, 164, 76, .45);
+        border:
+          2px solid #e9c46a;
+
+        box-shadow:
+          0 0 0 3px rgba(233, 196, 106, .22),
+          0 10px 26px rgba(196, 20, 45, .38);
+
+        animation:
+          cobboXmasGlow 2.6s ease-in-out infinite;
 
         cursor:
           pointer;
+      }
+
+
+      @keyframes cobboXmasGlow {
+        0%, 100% {
+          box-shadow:
+            0 0 0 3px rgba(233, 196, 106, .22),
+            0 10px 26px rgba(196, 20, 45, .38);
+        }
+        50% {
+          box-shadow:
+            0 0 0 5px rgba(233, 196, 106, .38),
+            0 12px 32px rgba(196, 20, 45, .55);
+        }
+      }
+
+
+      @media (prefers-reduced-motion: reduce) {
+        #${GRID_ID} .cobbo-offer-xmas { animation: none; }
       }
 
 
