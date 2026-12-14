@@ -34,6 +34,10 @@
     jednorazowe automatyczne przeładowanie i wznowienie,
     diagnostyka w konsoli + zdarzenie "error_cart_id".
 
+  v9.10 (2026-12-14): tryb awaryjny cen. Gdy Worker nie ma cen
+    (Sky-Shop blokuje go HTTP 429), ceny pobiera przeglądarka
+    z publicznego API sklepu; pokazujemy wtedy tylko rabat
+    na cały koszyk (DUET wymaga /promo15/prepare).
   NOWOŚĆ v9.1:
 
     5. źródło ID koszyka: UUID z ciasteczek, localStorage,
@@ -609,6 +613,136 @@
 
     return meta.image || "";
 
+  }
+
+  /*
+  ============================================================
+  v9.10: TRYB AWARYJNY CEN (gdy Worker DUET nie ma cen)
+
+  Worker DUET pobiera ceny z API Sky-Shop. Gdy Sky-Shop blokuje
+  Workera (HTTP 429), ceny pobiera przeglądarka klienta przez
+  publiczne API sklepu (proxy_public_api /products/ID).
+  W tym trybie pokazujemy tylko opcję "-X% na cały koszyk",
+  bo DUET (/promo15/prepare) też wymaga API Sky-Shop.
+  ============================================================
+  */
+
+  var duetOffline = false;
+
+  var FALLBACK_PAIRS = [
+    ["s4", 592, 732], ["smartfry360", 630, 706], ["k1", 548, 707],
+    ["k2", 549, 708], ["ultra-steam-uv", 482, 684], ["g7", 451, 710],
+    ["g7-pro", 452, 711], ["m5-vapor", 490, 712], ["steam-compact", 547, 713],
+    ["steam-pro", 546, 714], ["e5", 317, 715], ["e6-pro", 559, 716],
+    ["e6-slim", 349, 717], ["i5", 255, 718], ["i6", 628, 746],
+    ["q6", 419, 683], ["q6-pro", 634, 720], ["7-black-pro", 575, 721],
+    ["TP7", 162, 733], ["7-smart-i", 411, 722], ["pro28-elite", 622, 724],
+    ["h7", 545, 725], ["d9", 553, 726], ["gt1", 738, 755],
+    ["gt2", 739, 756], ["lf90", 658, 775]
+  ];
+
+  var FALLBACK_CACHE_KEY = "cobbo_duet_fb_prices_v1";
+  var FALLBACK_CACHE_MS = 30 * 60 * 1000;
+
+  function readFallbackCache() {
+    try {
+      var raw = PW.sessionStorage.getItem(FALLBACK_CACHE_KEY);
+      var data = raw ? JSON.parse(raw) : null;
+      if (data && Date.now() - data.t < FALLBACK_CACHE_MS && data.prices) {
+        return data.prices;
+      }
+    } catch (error) {}
+    return {};
+  }
+
+  function writeFallbackCache(prices) {
+    try {
+      PW.sessionStorage.setItem(
+        FALLBACK_CACHE_KEY,
+        JSON.stringify({ t: Date.now(), prices: prices })
+      );
+    } catch (error) {}
+  }
+
+  async function fetchPublicPrice(id) {
+    var response =
+      await SHOP_FETCH(
+        "https://cobbo.pl/proxy_public_api?endpoint=/sky2/api-public/products/" + Number(id),
+        {
+          method: "GET",
+          credentials: "include",
+          headers: { "Accept": "application/json", "lang": "pl" }
+        }
+      );
+
+    if (!response.ok) {
+      return null;
+    }
+
+    var data = await response.json();
+    var gross = Number(data && data.price && data.price.gross);
+
+    return Number.isFinite(gross) && gross > 0 ? gross : null;
+  }
+
+  async function loadFallbackProducts() {
+    var pairs = FALLBACK_PAIRS.map(function (pair) {
+      return { key: pair[0], sourceId: pair[1], promoId: pair[2], name: "" };
+    });
+
+    /*
+    Aktualna lista par z Workera (pole errors), jeśli odpowiada.
+    */
+    try {
+      var response = await fetch(PRICES_URL, { cache: "no-store" });
+      var data = await response.json();
+      var list = (data && data.errors) || [];
+
+      if (list.length) {
+        pairs = list
+          .filter(function (item) { return item && item.key && item.sourceId; })
+          .map(function (item) {
+            return {
+              key: item.key,
+              sourceId: Number(item.sourceId),
+              promoId: Number(item.promoId),
+              name: item.name || ""
+            };
+          });
+      }
+    } catch (error) {}
+
+    var prices = readFallbackCache();
+    var missing = pairs.filter(function (pair) { return !prices[pair.sourceId]; });
+
+    for (var i = 0; i < missing.length; i += 6) {
+      await Promise.all(
+        missing.slice(i, i + 6).map(async function (pair) {
+          try {
+            var price = await fetchPublicPrice(pair.sourceId);
+            if (price) {
+              prices[pair.sourceId] = price;
+            }
+          } catch (error) {}
+        })
+      );
+    }
+
+    writeFallbackCache(prices);
+
+    return pairs
+      .filter(function (pair) { return prices[pair.sourceId]; })
+      .map(function (pair) {
+        var regular = prices[pair.sourceId];
+        return {
+          key: pair.key,
+          name: pair.name,
+          sourceId: pair.sourceId,
+          promoId: pair.promoId,
+          regularPrice: regular,
+          promoPrice: Math.round(regular * (100 - DISCOUNT_PERCENT)) / 100
+        };
+      });
   }
 
   function buildIndexes() {
@@ -3373,10 +3507,12 @@
     var quantity = firstLineQuantity(firstProduct);
 
     var duetSaving =
-      roundMoney(
-        Number(firstProduct.regularPrice) -
-        Number(firstProduct.promoPrice)
-      );
+      duetOffline
+        ? 0
+        : roundMoney(
+            Number(firstProduct.regularPrice) -
+            Number(firstProduct.promoPrice)
+          );
 
 
     /*
@@ -3427,8 +3563,10 @@
       );
 
     var mode =
-      chosenMode ||
-      (maxCartSaving > duetSaving ? "cart" : "duet");
+      duetOffline
+        ? "cart"
+        : chosenMode ||
+          (maxCartSaving > duetSaving ? "cart" : "duet");
 
 
     /*
@@ -3554,7 +3692,7 @@
 
     var duetBest = duetSaving >= maxCartSaving;
 
-    var modeTiles =
+    var modeTiles = duetOffline ? '' :
 
       '<div class="duet15-modes" role="radiogroup" aria-label="Wybierz rabat">' +
 
@@ -4665,6 +4803,18 @@
 
         } catch (pricesError) {
           console.warn("DUET15: brak cen z Workera.", pricesError);
+
+          try {
+            products = await loadFallbackProducts();
+            duetOffline = products.length > 0;
+            buildIndexes();
+            console.warn(
+              "DUET15: tryb awaryjny - ceny z publicznego API sklepu (" +
+              products.length + " produktów), tylko rabat na cały koszyk."
+            );
+          } catch (fallbackError) {
+            console.warn("DUET15: tryb awaryjny nieudany.", fallbackError);
+          }
         }
       }
 
