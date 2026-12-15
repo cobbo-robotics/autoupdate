@@ -29,6 +29,10 @@
       value: "DO 990 ZŁ"
     },
 
+    /* 2026-12-15: kafelek DUET (-X% na pierwszy produkt) ukryty do czasu
+       odblokowania API przez Sky-Shop. Przywrócenie: showDuet: true. */
+    showDuet: false,
+
     /* Kafelek "DOKUP GWARANCJĘ" (dane w warrantyByProductId niżej). */
     showWarranty: false,
 
@@ -2436,9 +2440,11 @@
     );
 
 
-    grid.appendChild(
-      promo15Card
-    );
+    if (CONFIG.showDuet) {
+      grid.appendChild(
+        promo15Card
+      );
+    }
 
 
     productPrice.insertAdjacentElement(

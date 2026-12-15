@@ -31,7 +31,7 @@ body {
   padding: 4px 8px 16px !important;
   box-sizing: border-box !important;
   display: grid !important;
-  grid-template-columns: repeat(4, 1fr) !important;
+  grid-template-columns: repeat(3, 1fr) !important; /* 4 z kafelkiem DUET */
   gap: 12px !important;
   font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif !important;
 }
@@ -159,6 +159,10 @@ body {
   .cobbo-cart-tiles-wrap {
     grid-template-columns: repeat(2, 1fr) !important;
   }
+  /* 3 kafelki: ostatni na całą szerokość (bez kafelka DUET) */
+  .cobbo-cart-tile-red {
+    grid-column: 1 / -1 !important;
+  }
 }
 
 /* TELEFON – 2 x 2, mniejsze kafelki */
@@ -222,13 +226,16 @@ body {
     <span class="cobbo-cart-tile-main">Zyskaj <span data-promo="cart">15</span>%</span>
   </a>
 
-  <!-- NOWY KAFELEK: podmień href na link do regulaminu DUET15 -->
+  <!-- 2026-12-15: kafelek DUET (-X% na pierwszy produkt) ukryty do czasu odblokowania API przez Sky-Shop.
+       Przywrócenie: usuń ten komentarz wokół kafelka i ustaw 4 kolumny w .cobbo-cart-tiles-wrap.
+   NOWY KAFELEK: podmień href na link do regulaminu DUET15 
   <a class="cobbo-cart-tile cobbo-cart-tile-yellow" href="https://cobbo.pl/news/n/1633/Regulamin-promocji-15-na-pierwszy-produkt" target="_top">
     <span class="cobbo-cart-tile-bg">-<span data-promo="duet">20</span>%</span>
     <span class="cobbo-cart-tile-bar"></span>
     <span class="cobbo-cart-tile-small">Na pierwszy produkt w koszyku</span>
     <span class="cobbo-cart-tile-main">Rabat -<span data-promo="duet">20</span>%</span>
-  </a>  
+  </a>
+  -->  
 
 </div>
 

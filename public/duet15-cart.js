@@ -629,6 +629,13 @@
 
   var duetOffline = false;
 
+  /*
+  2026-12-15: DUET (-X% na pierwszy produkt) WSTRZYMANY do czasu
+  odblokowania API przez Sky-Shop. Moduł pokazuje tylko rabat
+  na cały koszyk. Aby przywrócić DUET: DUET_PAUSED = false.
+  */
+  var DUET_PAUSED = true;
+
   var FALLBACK_PAIRS = [
     ["s4", 592, 732], ["smartfry360", 630, 706], ["k1", 548, 707],
     ["k2", 549, 708], ["ultra-steam-uv", 482, 684], ["g7", 451, 710],
@@ -3507,7 +3514,7 @@
     var quantity = firstLineQuantity(firstProduct);
 
     var duetSaving =
-      duetOffline
+      (duetOffline || DUET_PAUSED)
         ? 0
         : roundMoney(
             Number(firstProduct.regularPrice) -
@@ -3563,7 +3570,7 @@
       );
 
     var mode =
-      duetOffline
+      (duetOffline || DUET_PAUSED)
         ? "cart"
         : chosenMode ||
           (maxCartSaving > duetSaving ? "cart" : "duet");
@@ -3692,7 +3699,7 @@
 
     var duetBest = duetSaving >= maxCartSaving;
 
-    var modeTiles = duetOffline ? '' :
+    var modeTiles = (duetOffline || DUET_PAUSED) ? '' :
 
       '<div class="duet15-modes" role="radiogroup" aria-label="Wybierz rabat">' +
 
