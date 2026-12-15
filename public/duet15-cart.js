@@ -34,6 +34,9 @@
     jednorazowe automatyczne przeładowanie i wznowienie,
     diagnostyka w konsoli + zdarzenie "error_cart_id".
 
+  v9.11 (2026-12-15): ochrona limitu CPU Workera — przy wstrzymanym
+    DUET albo po błędzie Workera nie wołamy /promo15/prices
+    (wcześniej koszyk pytał co 2,5 s, ~1000 przekroczeń CPU/dobę).
   v9.10 (2026-12-14): tryb awaryjny cen. Gdy Worker nie ma cen
     (Sky-Shop blokuje go HTTP 429), ceny pobiera przeglądarka
     z publicznego API sklepu; pokazujemy wtedy tylko rabat
@@ -636,6 +639,29 @@
   */
   var DUET_PAUSED = true;
 
+  /*
+  v9.11: ochrona limitu CPU Workera. Po błędzie /promo15/prices
+  nie pytamy Workera przez 15 min (sessionStorage, cała sesja klienta),
+  a nieudane pobranie cen ponawiamy najwyżej raz na minutę.
+  */
+  var PRICES_BACKOFF_KEY = "cobbo_duet_prices_backoff";
+  var PRICES_BACKOFF_MS = 15 * 60 * 1000;
+  var pricesRetryAt = 0;
+
+  function pricesBackoffActive() {
+    try {
+      return Number(PW.sessionStorage.getItem(PRICES_BACKOFF_KEY) || 0) > Date.now();
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function setPricesBackoff() {
+    try {
+      PW.sessionStorage.setItem(PRICES_BACKOFF_KEY, String(Date.now() + PRICES_BACKOFF_MS));
+    } catch (error) {}
+  }
+
   var FALLBACK_PAIRS = [
     ["s4", 592, 732], ["smartfry360", 630, 706], ["k1", 548, 707],
     ["k2", 549, 708], ["ultra-steam-uv", 482, 684], ["g7", 451, 710],
@@ -698,26 +724,9 @@
     });
 
     /*
-    Aktualna lista par z Workera (pole errors), jeśli odpowiada.
+    v9.11: lista par wyłącznie z FALLBACK_PAIRS — bez dodatkowego
+    zapytania do Workera (każde jego wywołanie zużywa limit CPU).
     */
-    try {
-      var response = await fetch(PRICES_URL, { cache: "no-store" });
-      var data = await response.json();
-      var list = (data && data.errors) || [];
-
-      if (list.length) {
-        pairs = list
-          .filter(function (item) { return item && item.key && item.sourceId; })
-          .map(function (item) {
-            return {
-              key: item.key,
-              sourceId: Number(item.sourceId),
-              promoId: Number(item.promoId),
-              name: item.name || ""
-            };
-          });
-      }
-    } catch (error) {}
 
     var prices = readFallbackCache();
     var missing = pairs.filter(function (pair) { return !prices[pair.sourceId]; });
@@ -4594,7 +4603,14 @@
         kreatorDeviceIds = ids;
 
       })
-      .catch(function () {})
+      .catch(function () {
+        /*
+        v9.11: Worker niedostępny — pusta lista na 10 min zamiast
+        ponawiania co 2,5 s (limit CPU Workera).
+        */
+        kreatorDeviceIds = {};
+        setTimeout(function () { kreatorDeviceIds = null; }, 10 * 60 * 1000);
+      })
       .then(function () { kreatorDevicesLoading = false; });
 
   }
@@ -4785,7 +4801,27 @@
 
     try {
 
-      if (!products.length) {
+      if (!products.length && Date.now() < pricesRetryAt) {
+        /*
+        v9.11: po nieudanej próbie nie pytamy ponownie co 2,5 s.
+        */
+      } else if (!products.length && (DUET_PAUSED || pricesBackoffActive())) {
+        /*
+        v9.11: DUET wstrzymany albo Worker niedawno zawiódł —
+        w ogóle nie wołamy Workera, ceny z publicznego API sklepu.
+        */
+        try {
+          products = await loadFallbackProducts();
+          duetOffline = true;
+          buildIndexes();
+        } catch (fallbackError) {
+          console.warn("DUET15: tryb awaryjny nieudany.", fallbackError);
+        }
+
+        if (!products.length) {
+          pricesRetryAt = Date.now() + 60000;
+        }
+      } else if (!products.length) {
         /*
         v9.7: gdy Worker DUET nie odpowiada, i tak sprawdzamy
         kod rabatu na cały koszyk (niżej), zamiast przerywać.
@@ -4811,6 +4847,8 @@
         } catch (pricesError) {
           console.warn("DUET15: brak cen z Workera.", pricesError);
 
+          setPricesBackoff();
+
           try {
             products = await loadFallbackProducts();
             duetOffline = products.length > 0;
@@ -4821,6 +4859,10 @@
             );
           } catch (fallbackError) {
             console.warn("DUET15: tryb awaryjny nieudany.", fallbackError);
+          }
+
+          if (!products.length) {
+            pricesRetryAt = Date.now() + 60000;
           }
         }
       }
