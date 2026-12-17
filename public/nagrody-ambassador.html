@@ -231,7 +231,6 @@
       padding: 11px 18px 12px;
       background: rgba(255, 255, 255, 0.94);
       border-radius: 14px;
-      box-shadow: 0 10px 26px rgba(38, 29, 18, 0.12);
       white-space: nowrap;
     }
 
@@ -356,20 +355,18 @@
         border-bottom: 1px solid #e3dccf;
       }
 
+      /* Zdjęcie lekko w prawo od środka, tag z lewej – zachodzi na nie tylko brzegiem */
       .cobbo-ambassador-photo {
         right: auto;
-        left: 50%;
-        transform: translateX(-50%);
+        left: calc(50% - 30px);
         max-height: 175px;
-        object-position: bottom center;
+        object-position: bottom left;
       }
 
       .cobbo-ambassador-card {
         right: auto;
-        left: 50%;
-        transform: translateX(-50%);
-        bottom: 12px;
-        text-align: center;
+        left: 14px;
+        bottom: 14px;
       }
 
       .cobbo-brand-main {
@@ -569,7 +566,10 @@
         try {
           const fr = window.frameElement;
           if (fr) {
-            fr.style.height = h + "px";
+            /* !important – nadpisuje też wysokość wpisaną na sztywno w kodzie iframe */
+            fr.style.setProperty("height", h + "px", "important");
+            fr.style.setProperty("min-height", "0", "important");
+            fr.style.setProperty("max-height", "none", "important");
             fr.setAttribute("height", h);
             fr.setAttribute("scrolling", "no");
             fr.style.overflow = "hidden";
