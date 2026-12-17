@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>COBBO - Korzyści</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      background: transparent !important;
+      overflow: hidden !important;
+      font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif !important;
+    }
+
+    #cbbo-spbv14-wrap {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 10px !important;
+      display: block !important;
+    }
+
+    #cbbo-spbv14-grid {
+      width: 100% !important;
+      max-width: 1180px !important;
+      margin: 0 auto !important;
+      display: grid !important;
+      grid-template-columns: repeat(4, 1fr) !important;
+      border-radius: 20px !important;
+      overflow: hidden !important;
+      background: linear-gradient(135deg, #fffaf0 0%, #ffffff 50%, #f8f1e6 100%) !important;
+      border: 1px solid #e1c999 !important;
+    }
+
+    /* Kafelek: ikona z lewej, tekst z prawej */
+    #cbbo-spbv14-item-1,
+    #cbbo-spbv14-item-2,
+    #cbbo-spbv14-item-3,
+    #cbbo-spbv14-item-4 {
+      display: flex !important;
+      align-items: center !important;
+      gap: 12px !important;
+      padding: 14px 16px !important;
+      text-decoration: none !important;
+      color: inherit !important;
+      transition: background .2s ease !important;
+    }
+
+    #cbbo-spbv14-item-1,
+    #cbbo-spbv14-item-2,
+    #cbbo-spbv14-item-3 {
+      border-right: 1px solid rgba(205, 169, 100, 0.28) !important;
+    }
+
+    #cbbo-spbv14-item-1:hover,
+    #cbbo-spbv14-item-2:hover,
+    #cbbo-spbv14-item-3:hover,
+    #cbbo-spbv14-item-4:hover {
+      background: rgba(255, 244, 214, 0.45) !important;
+    }
+
+    #cbbo-spbv14-icon-1,
+    #cbbo-spbv14-icon-2,
+    #cbbo-spbv14-icon-3,
+    #cbbo-spbv14-icon-4 {
+      flex: 0 0 auto !important;
+      width: 46px !important;
+      height: 46px !important;
+      display: block !important;
+      transition: transform .2s ease !important;
+    }
+
+    #cbbo-spbv14-item-1:hover #cbbo-spbv14-icon-1,
+    #cbbo-spbv14-item-2:hover #cbbo-spbv14-icon-2,
+    #cbbo-spbv14-item-3:hover #cbbo-spbv14-icon-3,
+    #cbbo-spbv14-item-4:hover #cbbo-spbv14-icon-4 {
+      transform: scale(1.07) !important;
+    }
+
+    #cbbo-spbv14-text-1,
+    #cbbo-spbv14-text-2,
+    #cbbo-spbv14-text-3,
+    #cbbo-spbv14-text-4 {
+      min-width: 0 !important;
+    }
+
+    #cbbo-spbv14-title-1,
+    #cbbo-spbv14-title-2,
+    #cbbo-spbv14-title-3,
+    #cbbo-spbv14-title-4 {
+      margin: 0 !important;
+      font-size: 14px !important;
+      line-height: 1.15 !important;
+      font-weight: 900 !important;
+      letter-spacing: -0.2px !important;
+      color: #101114 !important;
+      text-transform: uppercase !important;
+    }
+
+    #cbbo-spbv14-subtitle-1,
+    #cbbo-spbv14-subtitle-2,
+    #cbbo-spbv14-subtitle-3,
+    #cbbo-spbv14-subtitle-4 {
+      margin: 3px 0 0 !important;
+      font-size: 12px !important;
+      line-height: 1.3 !important;
+      font-weight: 400 !important;
+      color: #5a5a5a !important;
+    }
+
+    /* --- TABLET: 2 x 2 --- */
+    @media (max-width: 900px) {
+      #cbbo-spbv14-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+      }
+
+      #cbbo-spbv14-item-2,
+      #cbbo-spbv14-item-4 {
+        border-right: 0 !important;
+      }
+
+      #cbbo-spbv14-item-1,
+      #cbbo-spbv14-item-2 {
+        border-bottom: 1px solid rgba(205, 169, 100, 0.24) !important;
+      }
+    }
+
+    /* --- TELEFON --- */
+    @media (max-width: 600px) {
+      #cbbo-spbv14-wrap {
+        padding: 6px !important;
+      }
+
+      #cbbo-spbv14-grid {
+        border-radius: 16px !important;
+      }
+
+      #cbbo-spbv14-item-1,
+      #cbbo-spbv14-item-2,
+      #cbbo-spbv14-item-3,
+      #cbbo-spbv14-item-4 {
+        gap: 8px !important;
+        padding: 10px 9px !important;
+      }
+
+      #cbbo-spbv14-icon-1,
+      #cbbo-spbv14-icon-2,
+      #cbbo-spbv14-icon-3,
+      #cbbo-spbv14-icon-4 {
+        width: 34px !important;
+        height: 34px !important;
+      }
+
+      #cbbo-spbv14-title-1,
+      #cbbo-spbv14-title-2,
+      #cbbo-spbv14-title-3,
+      #cbbo-spbv14-title-4 {
+        font-size: 11.5px !important;
+        line-height: 1.12 !important;
+        letter-spacing: -0.1px !important;
+      }
+
+      #cbbo-spbv14-subtitle-1,
+      #cbbo-spbv14-subtitle-2,
+      #cbbo-spbv14-subtitle-3,
+      #cbbo-spbv14-subtitle-4 {
+        margin-top: 2px !important;
+        font-size: 10.2px !important;
+        line-height: 1.2 !important;
+      }
+    }
+
+    @media (max-width: 370px) {
+      #cbbo-spbv14-item-1,
+      #cbbo-spbv14-item-2,
+      #cbbo-spbv14-item-3,
+      #cbbo-spbv14-item-4 {
+        gap: 6px !important;
+        padding: 9px 6px !important;
+      }
+
+      #cbbo-spbv14-icon-1,
+      #cbbo-spbv14-icon-2,
+      #cbbo-spbv14-icon-3,
+      #cbbo-spbv14-icon-4 {
+        width: 30px !important;
+        height: 30px !important;
+      }
+
+      #cbbo-spbv14-title-1,
+      #cbbo-spbv14-title-2,
+      #cbbo-spbv14-title-3,
+      #cbbo-spbv14-title-4 {
+        font-size: 10.6px !important;
+      }
+
+      #cbbo-spbv14-subtitle-1,
+      #cbbo-spbv14-subtitle-2,
+      #cbbo-spbv14-subtitle-3,
+      #cbbo-spbv14-subtitle-4 {
+        font-size: 9.6px !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="cbbo-spbv14-wrap">
+  <section id="cbbo-spbv14-grid" aria-label="Korzyści COBBO Robotics">
+
+    <a id="cbbo-spbv14-item-1" href="https://cobbo.pl/Gwarancje-c297" target="_top" aria-label="Do 5 lat dodatkowej gwarancji">
+      <svg id="cbbo-spbv14-icon-1" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="cbbo-spbv14-gold-1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff1a8"/>
+            <stop offset="38%" stop-color="#f2c85f"/>
+            <stop offset="70%" stop-color="#c99322"/>
+            <stop offset="100%" stop-color="#ffe08a"/>
+          </linearGradient>
+          <filter id="cbbo-spbv14-shadow-1" x="-25%" y="-25%" width="150%" height="150%">
+            <feDropShadow dx="0" dy="5" stdDeviation="3" flood-color="#9c6c12" flood-opacity="0.28"/>
+          </filter>
+        </defs>
+        <path d="M60 9 L100 24 V54 C100 80 82 101 60 111 C38 101 20 80 20 54 V24 Z" fill="url(#cbbo-spbv14-gold-1)" stroke="#b9851f" stroke-width="3" filter="url(#cbbo-spbv14-shadow-1)"/>
+        <path d="M60 17 L91 29 V54 C91 75 77 92 60 101 C43 92 29 75 29 54 V29 Z" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.7)" stroke-width="2"/>
+        <text x="60" y="67" text-anchor="middle" font-family="Arial, sans-serif" font-size="48" font-weight="900" fill="#a76e10" stroke="#fff1aa" stroke-width="1">5</text>
+        <path d="M30 76 H90 L83 95 H37 Z" fill="#d29b29" stroke="#aa7817" stroke-width="2"/>
+        <text x="60" y="90" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" font-weight="900" fill="#ffffff">LAT</text>
+      </svg>
+      <span id="cbbo-spbv14-text-1">
+        <h3 id="cbbo-spbv14-title-1">Do 5 lat gwarancji</h3>
+        <p id="cbbo-spbv14-subtitle-1">Dodatkowa ochrona sprzętu</p>
+      </span>
+    </a>
+
+    <a id="cbbo-spbv14-item-2" href="https://cobbo.pl/news/n/67/Regulamin-sklepu-internetowego" target="_top" aria-label="Darmowy przegląd urządzenia">
+      <svg id="cbbo-spbv14-icon-2" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="cbbo-spbv14-gold-2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff1a8"/>
+            <stop offset="38%" stop-color="#f2c85f"/>
+            <stop offset="70%" stop-color="#c99322"/>
+            <stop offset="100%" stop-color="#ffe08a"/>
+          </linearGradient>
+          <filter id="cbbo-spbv14-shadow-2" x="-25%" y="-25%" width="150%" height="150%">
+            <feDropShadow dx="0" dy="5" stdDeviation="3" flood-color="#9c6c12" flood-opacity="0.28"/>
+          </filter>
+        </defs>
+        <circle cx="52" cy="48" r="35" fill="none" stroke="url(#cbbo-spbv14-gold-2)" stroke-width="13" filter="url(#cbbo-spbv14-shadow-2)"/>
+        <circle cx="52" cy="48" r="27" fill="rgba(255,255,255,0.28)" stroke="rgba(255,255,255,0.7)" stroke-width="2"/>
+        <path d="M41 48 L50 57 L69 37" fill="none" stroke="#c89222" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M76 75 L101 100" stroke="url(#cbbo-spbv14-gold-2)" stroke-width="16" stroke-linecap="round" filter="url(#cbbo-spbv14-shadow-2)"/>
+        <path d="M76 75 L101 100" stroke="#b47f1a" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+      </svg>
+      <span id="cbbo-spbv14-text-2">
+        <h3 id="cbbo-spbv14-title-2">Darmowy przegląd</h3>
+        <p id="cbbo-spbv14-subtitle-2">Stan techniczny urządzenia</p>
+      </span>
+    </a>
+
+    <a id="cbbo-spbv14-item-3" href="https://cobbo.pl/news/n/193/Testuj-za-darmo" target="_top" aria-label="Przetestuj za darmo produkt w swoim domu">
+      <svg id="cbbo-spbv14-icon-3" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="cbbo-spbv14-gold-3" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff1a8"/>
+            <stop offset="38%" stop-color="#f2c85f"/>
+            <stop offset="70%" stop-color="#c99322"/>
+            <stop offset="100%" stop-color="#ffe08a"/>
+          </linearGradient>
+          <filter id="cbbo-spbv14-shadow-3" x="-25%" y="-25%" width="150%" height="150%">
+            <feDropShadow dx="0" dy="5" stdDeviation="3" flood-color="#9c6c12" flood-opacity="0.28"/>
+          </filter>
+        </defs>
+        <circle cx="60" cy="60" r="43" fill="rgba(255,255,255,0.16)" stroke="url(#cbbo-spbv14-gold-3)" stroke-width="8" filter="url(#cbbo-spbv14-shadow-3)"/>
+        <circle cx="60" cy="60" r="31" fill="rgba(255,255,255,0.26)" stroke="#d9a735" stroke-width="4"/>
+        <path d="M52 43 L78 60 L52 77 Z" fill="url(#cbbo-spbv14-gold-3)" stroke="#b9851f" stroke-width="2" stroke-linejoin="round" filter="url(#cbbo-spbv14-shadow-3)"/>
+        <path d="M54 47 L72 60 L54 72 Z" fill="rgba(255,255,255,0.28)"/>
+      </svg>
+      <span id="cbbo-spbv14-text-3">
+        <h3 id="cbbo-spbv14-title-3">Przetestuj za darmo</h3>
+        <p id="cbbo-spbv14-subtitle-3">Produkt w swoim domu</p>
+      </span>
+    </a>
+
+    <a id="cbbo-spbv14-item-4" href="https://cobbo.pl/news/n/167/O-nas" target="_top" aria-label="W Polsce od ponad 19 lat. Polska marka COBBO Robotics">
+      <svg id="cbbo-spbv14-icon-4" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="cbbo-spbv14-gold-4" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff1a8"/>
+            <stop offset="38%" stop-color="#f2c85f"/>
+            <stop offset="70%" stop-color="#c99322"/>
+            <stop offset="100%" stop-color="#ffe08a"/>
+          </linearGradient>
+          <linearGradient id="cbbo-spbv14-red-pl" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f04b4b"/>
+            <stop offset="55%" stop-color="#d4212b"/>
+            <stop offset="100%" stop-color="#a9141d"/>
+          </linearGradient>
+          <filter id="cbbo-spbv14-shadow-4" x="-25%" y="-25%" width="150%" height="150%">
+            <feDropShadow dx="0" dy="5" stdDeviation="3" flood-color="#9c6c12" flood-opacity="0.23"/>
+          </filter>
+        </defs>
+        <rect x="22" y="17" width="8" height="88" rx="4" fill="url(#cbbo-spbv14-gold-4)" filter="url(#cbbo-spbv14-shadow-4)"/>
+        <circle cx="26" cy="16" r="8" fill="url(#cbbo-spbv14-gold-4)" stroke="#b9851f" stroke-width="2"/>
+        <path d="M32 25 C50 14, 68 35, 91 23 L91 55 C69 67, 50 45, 32 57 Z" fill="#ffffff" stroke="#d7c7a9" stroke-width="2" filter="url(#cbbo-spbv14-shadow-4)"/>
+        <path d="M32 57 C50 45, 69 67, 91 55 L91 86 C69 99, 50 76, 32 88 Z" fill="url(#cbbo-spbv14-red-pl)" stroke="#b01620" stroke-width="2"/>
+        <path d="M32 25 C50 14, 68 35, 91 23 L91 86 C69 99, 50 76, 32 88 Z" fill="none" stroke="rgba(0,0,0,0.12)" stroke-width="1.5"/>
+      </svg>
+      <span id="cbbo-spbv14-text-4">
+        <h3 id="cbbo-spbv14-title-4">W Polsce od ponad 19 lat</h3>
+        <p id="cbbo-spbv14-subtitle-4">Polska marka COBBO Robotics</p>
+      </span>
+    </a>
+
+  </section>
+</div>
+
+<script>
+  /* Wysyła wysokość modułu do sklepu – ramka iframe dopasuje się sama
+     (wymaga skryptu nasłuchującego pod iframe, patrz kod-iframe-atuty.txt) */
+  (function () {
+    var wrap = document.getElementById("cbbo-spbv14-wrap");
+    function send() {
+      var h = Math.ceil(wrap.getBoundingClientRect().height);
+      try { window.parent.postMessage({ cobboFrameHeight: h }, "*"); } catch (e) {}
+    }
+    send();
+    window.addEventListener("load", send);
+    window.addEventListener("resize", send);
+    if (window.ResizeObserver) { new ResizeObserver(send).observe(wrap); }
+  })();
+</script>
+
+</body>
+</html>
