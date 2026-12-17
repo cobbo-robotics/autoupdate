@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nagrody i ambasador marki COBBO Robotics</title>
+
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background: transparent;
+      font-family: SF Pro Display, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      overflow-x: hidden;
+    }
+
+    .cobbo-brand {
+      width: 100%;
+      padding: 10px;
+      color: #151515;
+    }
+
+    /* Wspólne pudełko: po lewej nagrody, po prawej ambasador */
+    .cobbo-brand-box {
+      position: relative;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      min-height: 280px;
+      border-radius: 24px;
+      border: 1px solid #e3dccf;
+      background:
+        radial-gradient(circle at 82% 40%, rgba(255, 255, 255, 0.55), transparent 38%),
+        linear-gradient(180deg, #f3eee6 0%, #ece5da 100%);
+      box-shadow: 0 16px 36px rgba(36, 28, 18, 0.08);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+    }
+
+    /* --- LEWA STRONA: nagłówek + pasek nagród --- */
+    .cobbo-brand-main {
+      position: relative;
+      z-index: 2;
+      padding: 30px 0 30px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .cobbo-brand-label {
+      margin: 0 0 8px;
+      font-size: 11px;
+      line-height: 1.2;
+      font-weight: 850;
+      letter-spacing: 2.6px;
+      text-transform: uppercase;
+      color: #9c7a3c;
+    }
+
+    .cobbo-brand-title {
+      margin: 0;
+      color: #111111;
+      font-size: 32px;
+      line-height: 1.08;
+      font-weight: 850;
+      letter-spacing: -0.8px;
+    }
+
+    .cobbo-brand-subtitle {
+      margin: 10px 0 0;
+      max-width: 620px;
+      color: #6e675f;
+      font-size: 14.5px;
+      line-height: 1.5;
+      font-weight: 450;
+    }
+
+    /* Biała „pigułka” z odznakami */
+    .cobbo-awards-strip {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      max-width: 100%;
+      padding: 14px 22px;
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(38, 29, 18, 0.07);
+      align-self: flex-start;
+    }
+
+    .cobbo-awards-strip-label {
+      flex: 0 0 auto;
+      margin: 0;
+      font-size: 10.5px;
+      line-height: 1.45;
+      font-weight: 800;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: #6d5a3a;
+    }
+
+    .cobbo-awards-viewport {
+      min-width: 0;
+    }
+
+    .cobbo-awards-track {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cobbo-award {
+      position: relative;
+      flex: 0 0 auto;
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      text-decoration: none;
+      transition: transform 0.2s ease;
+    }
+
+    .cobbo-award:hover,
+    .cobbo-award:focus-visible {
+      transform: translateY(-3px) scale(1.06);
+      outline: none;
+    }
+
+    .cobbo-award img {
+      width: 58px;
+      height: 58px;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 3px 5px rgba(38, 29, 18, 0.16));
+    }
+
+    /* Klony są potrzebne tylko do płynnej pętli na telefonie */
+    .cobbo-award.is-clone {
+      display: none;
+    }
+
+    /* Dymek z nazwą nagrody (desktop) */
+    .cobbo-award-tip {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 10px);
+      transform: translate(-50%, -4px);
+      width: max-content;
+      max-width: 190px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: #1d1a16;
+      color: #ffffff;
+      font-size: 11.5px;
+      line-height: 1.3;
+      font-weight: 700;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 5;
+    }
+
+    .cobbo-award-tip::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      width: 10px;
+      height: 10px;
+      background: #1d1a16;
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    .cobbo-award-tip span {
+      display: block;
+      margin-top: 3px;
+      color: #e2c27a;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+
+    .cobbo-award:hover .cobbo-award-tip,
+    .cobbo-award:focus-visible .cobbo-award-tip {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* --- PRAWA STRONA: ambasador --- */
+    .cobbo-ambassador {
+      position: relative;
+      z-index: 1;
+      min-height: 100%;
+      display: block;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .cobbo-ambassador-photo {
+      position: absolute;
+      right: 10px;
+      bottom: 0;
+      height: 100%;
+      max-height: 300px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      object-position: bottom right;
+      display: block;
+    }
+
+    .cobbo-ambassador-card {
+      position: absolute;
+      left: 0;
+      bottom: 24px;
+      z-index: 2;
+      padding: 11px 18px 12px;
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 14px;
+      box-shadow: 0 10px 26px rgba(38, 29, 18, 0.12);
+      white-space: nowrap;
+    }
+
+    .cobbo-ambassador-card-label {
+      margin: 0 0 3px;
+      font-size: 9.5px;
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: #9c7a3c;
+    }
+
+    .cobbo-ambassador-card-name {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: #111111;
+    }
+
+    .cobbo-ambassador-card-role {
+      margin: 2px 0 0;
+      font-size: 12px;
+      line-height: 1.3;
+      font-weight: 500;
+      color: #6e675f;
+    }
+
+    /* --- TABLET / TELEFON --- */
+    @media (max-width: 900px) {
+      .cobbo-brand-box {
+        grid-template-columns: minmax(0, 1fr) 230px;
+        min-height: 0;
+      }
+
+      .cobbo-brand-main {
+        padding: 24px 0 24px 24px;
+      }
+
+      .cobbo-brand-title {
+        font-size: 27px;
+      }
+
+      .cobbo-awards-strip {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 0 12px;
+        width: 100%;
+      }
+
+      .cobbo-awards-strip-label {
+        padding: 0 16px;
+      }
+
+      .cobbo-awards-strip-label br {
+        display: none;
+      }
+
+      .cobbo-awards-viewport {
+        width: 100%;
+        overflow: hidden;
+        mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+      }
+
+      .cobbo-awards-track {
+        width: max-content;
+        gap: 14px;
+        padding: 3px 7px;
+        animation: cobboAwardsMarquee 22s linear infinite;
+      }
+
+      .cobbo-award.is-clone {
+        display: flex;
+      }
+
+      .cobbo-awards-viewport:hover .cobbo-awards-track,
+      .cobbo-awards-viewport:active .cobbo-awards-track {
+        animation-play-state: paused;
+      }
+
+      /* Na dotyku dymki nie mają sensu */
+      .cobbo-award-tip {
+        display: none;
+      }
+
+      .cobbo-ambassador-card {
+        left: auto;
+        right: 10px;
+        bottom: 14px;
+        padding: 9px 13px 10px;
+      }
+
+      .cobbo-ambassador-card-name {
+        font-size: 16px;
+      }
+
+      .cobbo-ambassador-card-role {
+        font-size: 11px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .cobbo-brand {
+        padding: 6px;
+      }
+
+      /* Na telefonie: ambasador jako górny pas, nagrody pod spodem */
+      .cobbo-brand-box {
+        display: flex;
+        flex-direction: column;
+        border-radius: 22px;
+      }
+
+      .cobbo-ambassador {
+        order: -1;
+        height: 210px;
+        min-height: 0;
+        border-bottom: 1px solid #e3dccf;
+      }
+
+      .cobbo-ambassador-photo {
+        right: 6px;
+        max-height: 210px;
+      }
+
+      .cobbo-ambassador-card {
+        right: auto;
+        left: 16px;
+        bottom: 18px;
+      }
+
+      .cobbo-brand-main {
+        padding: 18px 14px 16px;
+      }
+
+      .cobbo-brand-title {
+        font-size: 24px;
+      }
+
+      .cobbo-brand-subtitle {
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .cobbo-awards-strip {
+        margin-top: 16px;
+        border-radius: 16px;
+      }
+
+      .cobbo-award,
+      .cobbo-award img {
+        width: 52px;
+        height: 52px;
+      }
+    }
+
+    @keyframes cobboAwardsMarquee {
+      0% {
+        transform: translateX(0);
+      }
+      100% {
+        transform: translateX(-50%);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cobbo-awards-track {
+        animation: none !important;
+      }
+
+      .cobbo-awards-viewport {
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="cobbo-brand">
+    <div class="cobbo-brand-box">
+
+      <div class="cobbo-brand-main">
+        <p class="cobbo-brand-label">COBBO Robotics</p>
+        <h2 class="cobbo-brand-title">Nagrody i wyróżnienia</h2>
+        <p class="cobbo-brand-subtitle">
+          Osiągnięcia marki, które potwierdzają rozwój, jakość i zaufanie do technologii COBBO.
+        </p>
+
+        <div class="cobbo-awards-strip">
+          <p class="cobbo-awards-strip-label">Nagrody i <br>wyróżnienia</p>
+          <div class="cobbo-awards-viewport">
+            <div class="cobbo-awards-track" id="cobboAwardsTrack"></div>
+          </div>
+        </div>
+      </div>
+
+      <a class="cobbo-ambassador" id="cobboAmbassador" target="_blank" rel="noopener">
+        <img class="cobbo-ambassador-photo" id="cobboAmbassadorPhoto" alt="Zygmunt Chajzer – ambasador marki COBBO" loading="lazy">
+        <div class="cobbo-ambassador-card">
+          <p class="cobbo-ambassador-card-label">Polecam,</p>
+          <p class="cobbo-ambassador-card-name">Zygmunt Chajzer</p>
+          <p class="cobbo-ambassador-card-role">Ambasador marki COBBO</p>
+        </div>
+      </a>
+
+    </div>
+  </div>
+
+  <script>
+    /* ===== USTAWIENIA AMBASADORA =====
+       image: zdjęcie wycięte z tła (PNG z przezroczystością), postać w pionie
+       link:  dokąd prowadzi kliknięcie (zostaw "" jeśli ma nie być klikalne) */
+    const cobboAmbassador = {
+      image: "https://cobbo.pl/upload/cobbo/images/ZChajzer-s.webp",
+      link: ""
+    };
+
+    /* ===== NAGRODY ===== */
+    const cobboAwardsData = [
+      {
+        title: "Nagroda Konsumenta 2026",
+        category: "Roboty do mycia okien",
+        image: "https://cobbo.pl/upload/cobbo/Nagroda-Konsumenta-2026.png",
+        link: "https://cobbo.pl/"
+      },
+      {
+        title: "Wyróżnienie za jakość i innowację 2026",
+        category: "",
+        image: "/upload/cobbo/odznaczenia/ChatGPT_Image_29_maj_2026_13_34_09.png",
+        link: "https://cobbo.pl/blog/cobbo-robotics-wyroznione-za-innowacyjnosc-na-window-tech-expo-2026"
+      },
+      {
+        title: "Diamenty Forbesa 2026",
+        category: "",
+        image: "https://cobbo.pl/upload/cobbo/odznaczenia/COBBO-FORBES26.png",
+        link: "https://cobbo.pl/blog/cobbo-robotics-z-diamentem-forbesa-i-awansem-do-top-5-firm-na-podkarpaciu"
+      },
+      {
+        title: "Super Marka 2025",
+        category: "Roboty sprzątające",
+        image: "/upload/cobbo/odznaczenia/SUPER-MARKA-2025-2-2-.png",
+        link: "https://cobbo.pl/blog/super-marka-2025-dla-cobbo-robotics"
+      },
+      {
+        title: "Diamenty Forbesa 2025",
+        category: "",
+        image: "/upload/cobbo/odznaczenia/Bez-nazwy-1-1-.png",
+        link: "https://cobbo.pl/blog/cobbo-robotics-z-prestizowa-nagroda-diament-forbes-2025"
+      },
+      {
+        title: "Ptak Warsaw Expo 2025",
+        category: "",
+        image: "/upload/cobbo/odznaczenia/nagroda-2025-1-.png",
+        link: "https://cobbo.pl/blog/cobbo-robotics-z-nagroda-po-window-tech-expo"
+      },
+      {
+        title: "Wyróżnienie za jakość i innowację 2024",
+        category: "",
+        image: "/upload/cobbo/odznaczenia/nagroda-2024-1-.png",
+        link: "https://cobbo.pl/blog/marka-cobbo-robotics-wyrozniona-na-targach-electronics-show-2024"
+      }
+    ];
+
+    (function () {
+      /* Ambasador */
+      const amb = document.getElementById("cobboAmbassador");
+      const ambPhoto = document.getElementById("cobboAmbassadorPhoto");
+      ambPhoto.src = cobboAmbassador.image;
+      ambPhoto.onerror = function () { ambPhoto.style.display = "none"; };
+      if (cobboAmbassador.link) {
+        amb.href = cobboAmbassador.link;
+      } else {
+        amb.removeAttribute("target");
+        amb.style.cursor = "default";
+      }
+
+      /* Nagrody: zestaw właściwy + klony do pętli na telefonie */
+      const track = document.getElementById("cobboAwardsTrack");
+
+      function createAward(award, isClone) {
+        const a = document.createElement("a");
+        a.className = "cobbo-award" + (isClone ? " is-clone" : "");
+        a.href = award.link;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.setAttribute("aria-label", award.title + (award.category ? " – kategoria: " + award.category : ""));
+        if (isClone) {
+          a.setAttribute("aria-hidden", "true");
+          a.tabIndex = -1;
+        }
+
+        const img = document.createElement("img");
+        img.src = award.image;
+        img.alt = isClone ? "" : award.title;
+        img.loading = "lazy";
+        a.appendChild(img);
+
+        const tip = document.createElement("span");
+        tip.className = "cobbo-award-tip";
+        tip.textContent = award.title;
+        if (award.category && award.category.trim() !== "") {
+          const cat = document.createElement("span");
+          cat.textContent = "Kategoria: " + award.category;
+          tip.appendChild(cat);
+        }
+        a.appendChild(tip);
+
+        return a;
+      }
+
+      cobboAwardsData.forEach(function (award) { track.appendChild(createAward(award, false)); });
+      cobboAwardsData.forEach(function (award) { track.appendChild(createAward(award, true)); });
+    })();
+  </script>
+
+</body>
+</html>
