@@ -41,6 +41,7 @@
       background:
         radial-gradient(circle at 82% 40%, rgba(255, 255, 255, 0.55), transparent 38%),
         linear-gradient(180deg, #f3eee6 0%, #ece5da 100%);
+      box-shadow: 0 16px 36px rgba(36, 28, 18, 0.08);
       overflow: hidden;
       display: grid;
       grid-template-columns: minmax(0, 1fr) 360px;
@@ -350,44 +351,56 @@
 
       .cobbo-ambassador {
         order: -1;
-        height: 210px;
+        height: 175px;
         min-height: 0;
         border-bottom: 1px solid #e3dccf;
       }
 
       .cobbo-ambassador-photo {
-        right: 6px;
-        max-height: 210px;
+        right: auto;
+        left: 50%;
+        transform: translateX(-50%);
+        max-height: 175px;
+        object-position: bottom center;
       }
 
       .cobbo-ambassador-card {
         right: auto;
-        left: 16px;
-        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 12px;
+        text-align: center;
       }
 
       .cobbo-brand-main {
-        padding: 18px 14px 16px;
+        padding: 14px 12px 12px;
+      }
+
+      .cobbo-brand-label {
+        margin-bottom: 5px;
       }
 
       .cobbo-brand-title {
-        font-size: 24px;
+        font-size: 22px;
       }
 
       .cobbo-brand-subtitle {
-        font-size: 13px;
-        line-height: 1.45;
+        margin-top: 6px;
+        font-size: 12.5px;
+        line-height: 1.4;
       }
 
       .cobbo-awards-strip {
-        margin-top: 16px;
+        margin-top: 12px;
+        gap: 8px;
+        padding: 10px 0;
         border-radius: 16px;
       }
 
       .cobbo-award,
       .cobbo-award img {
-        width: 52px;
-        height: 52px;
+        width: 50px;
+        height: 50px;
       }
     }
 
@@ -548,6 +561,29 @@
 
       cobboAwardsData.forEach(function (award) { track.appendChild(createAward(award, false)); });
       cobboAwardsData.forEach(function (award) { track.appendChild(createAward(award, true)); });
+
+      /* Automatyczna wysokość ramki iframe – moduł sam dopasowuje ją do treści,
+         więc na telefonie nic nie jest ucinane (działa, bo plik leży na cobbo.pl) */
+      function fitFrame() {
+        const h = Math.ceil(document.querySelector(".cobbo-brand").getBoundingClientRect().height);
+        try {
+          const fr = window.frameElement;
+          if (fr) {
+            fr.style.height = h + "px";
+            fr.setAttribute("height", h);
+            fr.setAttribute("scrolling", "no");
+            fr.style.overflow = "hidden";
+          }
+        } catch (e) {}
+        try { window.parent.postMessage({ cobboFrameHeight: h }, "*"); } catch (e) {}
+      }
+
+      fitFrame();
+      window.addEventListener("load", fitFrame);
+      window.addEventListener("resize", fitFrame);
+      if (window.ResizeObserver) {
+        new ResizeObserver(fitFrame).observe(document.querySelector(".cobbo-brand"));
+      }
     })();
   </script>
 
