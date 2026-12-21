@@ -6,27 +6,41 @@
 <title>COBBO Steam One – relacja</title>
 <style>
  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #efece6; }
- #wrap { position: relative; width: 100%; height: 100%; cursor: pointer; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
- video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
- #snd { position: absolute; right: 12px; bottom: 12px; width: 40px; height: 40px; border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff; font-size: 18px; line-height: 40px; text-align: center; pointer-events: none; }
+ #wrap { position: relative; width: 100%; height: 100%; cursor: pointer; }
+ video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+ video:fullscreen { object-fit: contain; }
+ video:-webkit-full-screen { object-fit: contain; }
+ #play { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%; background: rgba(0,0,0,0.55); box-shadow: 0 8px 22px rgba(0,0,0,0.3); transition: transform .2s ease; }
+ #play::after { content: ""; position: absolute; left: 27px; top: 21px; border-style: solid; border-width: 13px 0 13px 21px; border-color: transparent transparent transparent #ffffff; }
+ #wrap:hover #play { transform: scale(1.08); }
+ #wrap.on #play { display: none; }
 </style>
 </head>
 <body>
 <div id="wrap">
- <video id="v" autoplay muted loop playsinline preload="metadata"></video>
- <div id="snd">🔇</div>
+ <video id="v" playsinline preload="metadata"></video>
+ <div id="play"></div>
 </div>
 <script>
  // Użycie: steam-one-plus-relacje-player.html?src=PEŁNY_ADRES_PLIKU_MP4
- var q = new URLSearchParams(location.search), v = document.getElementById('v'), s = document.getElementById('snd');
+ // Nic nie startuje samo. Klik = film na pełnym ekranie, z dźwiękiem. Wyjście z pełnego ekranu = pauza.
+ var q = new URLSearchParams(location.search), v = document.getElementById('v'), w = document.getElementById('wrap');
  var src = q.get('src') || '';
- if (/^https:\/\/(www\.)?cobbo\.pl\//.test(src)) { v.src = src; }
- v.muted = true;
- var p = v.play(); if (p && p.catch) { p.catch(function(){}); }
- document.getElementById('wrap').addEventListener('click', function () {
-  v.muted = !v.muted; s.textContent = v.muted ? '🔇' : '🔊';
-  if (v.paused) { v.play(); }
+ if (/^https:\/\/(www\.)?cobbo\.pl\//.test(src)) { v.src = src + '#t=0.1'; }
+ function isFs() { return document.fullscreenElement || document.webkitFullscreenElement || v.webkitDisplayingFullscreen; }
+ function stop() { v.pause(); w.classList.remove('on'); v.controls = false; }
+ w.addEventListener('click', function () {
+  if (isFs()) return;
+  v.muted = false; v.controls = true; w.classList.add('on');
+  var p = v.play(); if (p && p.catch) { p.catch(function(){}); }
+  if (v.requestFullscreen) { v.requestFullscreen().catch(function(){}); }
+  else if (v.webkitRequestFullscreen) { v.webkitRequestFullscreen(); }
+  else if (v.webkitEnterFullscreen) { v.webkitEnterFullscreen(); }
  });
+ document.addEventListener('fullscreenchange', function () { if (!isFs()) stop(); });
+ document.addEventListener('webkitfullscreenchange', function () { if (!isFs()) stop(); });
+ v.addEventListener('webkitendfullscreen', stop);
+ v.addEventListener('ended', function () { if (!isFs()) stop(); });
 </script>
 </body>
 </html>
