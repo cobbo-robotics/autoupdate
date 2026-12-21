@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COBBO Steam One PRO Plus – porównanie gabarytu z deską do prasowania</title>
+<style>
+ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #f5f5f7; }
+ #stage { position: relative; width: 100%; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+ /* Poziomo (desktop): obraz na całą szerokość, wyśrodkowany w pionie */
+ #rot { position: absolute; left: 0; top: 50%; width: 100%; aspect-ratio: 1602 / 486; transform: translateY(-50%); }
+ #rot img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; -webkit-user-drag: none; }
+ #steam { opacity: 1; transform: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.22)); transition: transform 0.9s cubic-bezier(.2,.8,.2,1), opacity 0.6s ease, filter 0.9s ease; }
+ #stage[data-on="0"] #steam { opacity: 0; transform: translateY(-18%) scale(1.08); filter: drop-shadow(0 30px 24px rgba(0,0,0,0.28)); }
+ /* Pionowo (telefon, iframe wyższy niż szerszy): obrót o 90°, czubek deski u góry */
+ @media (orientation: portrait) {
+  #rot { left: 50%; top: 50%; width: 96vh; max-width: calc(96vw * 1602 / 486); transform: translate(-50%, -50%) rotate(90deg); }
+  #stage[data-on="0"] #steam { transform: translateX(-18%) scale(1.08); }
+ }
+</style>
+</head>
+<body>
+<div id="stage" role="button" aria-label="Dotknij, aby zdjąć lub położyć Steam One na desce">
+ <div id="rot">
+  <img id="deska" src="https://cobbo.pl/upload/cobbo/images/Prasowalnice/rozmiar-deska.webp" alt="Zwykła deska do prasowania – widok z góry">
+  <img id="steam" src="https://cobbo.pl/upload/cobbo/images/Prasowalnice/rozmiar-steam.webp" alt="COBBO Steam One PRO Plus – widok z góry, w tej samej skali">
+ </div>
+</div>
+<script>
+ (function () {
+  var st = document.getElementById('stage');
+  function on(v) { st.setAttribute('data-on', v ? '1' : '0'); }
+  st.addEventListener('click', function () { on(st.getAttribute('data-on') !== '1'); });
+  if (!('IntersectionObserver' in window)) { on(1); return; }
+  on(0);
+  var io = new IntersectionObserver(function (e) {
+   if (e[0].isIntersecting) { setTimeout(function () { on(1); }, 250); io.disconnect(); }
+  }, { threshold: 0.45 });
+  io.observe(st);
+ })();
+</script>
+</body>
+</html>
