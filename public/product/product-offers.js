@@ -27,16 +27,16 @@
       top: "Dodaj produkt do koszyka",
       main: "WYBIERZ PREZENT",
       value: "DO 990 ZŁ",
-      /* 23.12: czwarty kafelek „+6 mies. gwarancji” dla zamówień 23–28.12 (tylko urządzenia);
-         znika sam 29.12.2026 o 00:01. 575 (COBBO 7 BLACK PRO) – noże zamiast gwarancji. */
+      /* 23.12: czwarty kafelek „+6 mies. gwarancji” dla zamówień 23.12 12:00 – 29.12 00:00 (tylko urządzenia);
+         znika sam 29.12.2026 o 00:00. 575 (COBBO 7 BLACK PRO) – noże zamiast gwarancji. */
       bonus: {
-        start: "2026-12-23T00:00:00+01:00",
-        end: "2026-12-29T00:01:00+01:00",
+        start: "2026-12-23T12:00:00+01:00",
+        end: "2026-12-29T00:00:00+01:00",
         discount: "+6 MIES.",
         main: "GWARANCJI",
-        sub: "Zamówienia do 28.12",
+        sub: "23.12 12:00 – 29.12 00:00",
         ghost: "+6",
-        byId: { 575: { discount: "+ NOŻE", main: "TYTANOWE", sub: "Zamówienia do 28.12", ghost: "+" } },
+        byId: { 575: { discount: "+ NOŻE", main: "TYTANOWE", sub: "23.12 12:00 – 29.12 00:00", ghost: "+" } },
         deviceIds: [162, 255, 349, 411, 419, 451, 452, 490, 545, 546, 547, 548, 549, 553, 559, 575, 592, 622, 628, 630, 634, 641, 658, 738, 739]
       }
     },
@@ -2474,7 +2474,7 @@
     );
 
 
-    /* 23–28.12: dodatkowa gwarancja (urządzenia), znika sama 29.12 00:01 */
+    /* 23–28.12: dodatkowa gwarancja (urządzenia), znika sama 29.12 00:00 */
     const bx = CONFIG.christmas && CONFIG.christmas.active && CONFIG.christmas.bonus;
     const bnow = Date.now();
     const bpid = getProductId();
