@@ -27,13 +27,16 @@
       top: "Dodaj produkt do koszyka",
       main: "WYBIERZ PREZENT",
       value: "DO 990 ZŁ",
-      /* 23.12: dopisek o dodatkowej gwarancji dla zamówień 23–28.12 (tylko urządzenia);
+      /* 23.12: czwarty kafelek „+6 mies. gwarancji” dla zamówień 23–28.12 (tylko urządzenia);
          znika sam 29.12.2026 o 00:01. 575 (COBBO 7 BLACK PRO) – noże zamiast gwarancji. */
       bonus: {
         start: "2026-12-23T00:00:00+01:00",
         end: "2026-12-29T00:01:00+01:00",
-        text: "+6 MIES. GWARANCJI DO 28.12",
-        textById: { 575: "+ NOŻE TYTANOWE DO 28.12" },
+        discount: "+6 MIES.",
+        main: "GWARANCJI",
+        sub: "Zamówienia do 28.12",
+        ghost: "+6",
+        byId: { 575: { discount: "+ NOŻE", main: "TYTANOWE", sub: "Zamówienia do 28.12", ghost: "+" } },
         deviceIds: [162, 255, 349, 411, 419, 451, 452, 490, 545, 546, 547, 548, 549, 553, 559, 575, 592, 622, 628, 630, 634, 641, 658, 738, 739]
       }
     },
@@ -1549,17 +1552,24 @@
       }
 
 
+      /* 23–28.12: kafelek dodatkowej gwarancji */
       #${GRID_ID}
-      .cobbo-xmas-bonus {
+      .cobbo-offer-bonus {
 
-        display: block;
-        margin-top: 5px;
-        color: #ffffff;
-        font-size: 11px;
-        font-weight: 700;
-        line-height: 1.1;
-        letter-spacing: .2px;
-        white-space: nowrap;
+        background:
+          linear-gradient(
+            135deg,
+            #4a3c1c 0%,
+            #2b2210 100%
+          );
+
+        cursor:
+          pointer;
+      }
+
+      #${GRID_ID}
+      .cobbo-offer-bonus .cobbo-offer-discount {
+        color: #e9cd7e;
       }
 
 
@@ -1691,11 +1701,6 @@
           font-size: 22px;
         }
 
-        #${GRID_ID}
-        .cobbo-xmas-bonus {
-          font-size: 9.5px;
-          letter-spacing: 0;
-        }
       }
 
 
@@ -2238,16 +2243,6 @@
     content.appendChild(main);
     content.appendChild(value);
 
-    const b = x.bonus;
-    const now = Date.now();
-    const pid = getProductId();
-    if (b && now >= Date.parse(b.start) && now < Date.parse(b.end) && b.deviceIds.indexOf(pid) !== -1) {
-      const bonus = document.createElement("span");
-      bonus.className = "cobbo-xmas-bonus";
-      bonus.textContent = (b.textById && b.textById[pid]) || b.text;
-      content.appendChild(bonus);
-    }
-
     card.appendChild(snow);
     card.appendChild(ghost);
     card.appendChild(star);
@@ -2477,6 +2472,25 @@
     grid.appendChild(
       promo10Card
     );
+
+
+    /* 23–28.12: dodatkowa gwarancja (urządzenia), znika sama 29.12 00:01 */
+    const bx = CONFIG.christmas && CONFIG.christmas.active && CONFIG.christmas.bonus;
+    const bnow = Date.now();
+    const bpid = getProductId();
+    if (bx && bnow >= Date.parse(bx.start) && bnow < Date.parse(bx.end) && bx.deviceIds.indexOf(bpid) !== -1) {
+      const t = (bx.byId && bx.byId[bpid]) || bx;
+      grid.appendChild(
+        createCard({
+          className: "cobbo-offer-bonus",
+          url: CONFIG.christmas.url,
+          discount: t.discount,
+          main: t.main,
+          sub: t.sub,
+          ghost: t.ghost
+        })
+      );
+    }
 
 
     if (CONFIG.showDuet) {
