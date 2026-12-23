@@ -8,45 +8,39 @@
  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
  #wrap { position: relative; width: 100%; height: 100%; overflow: hidden; }
  #poster, video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; border: 0; }
- #poster { z-index: 1; }
+ #poster { z-index: 1; display: none; }
  video { z-index: 2; opacity: 0; transition: opacity .35s ease; background: transparent; }
  #wrap.ready video { opacity: 1; }
- /* mały znak „play” w rogu – tylko na komputerze, gdy film stoi */
- #badge { position: absolute; z-index: 3; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,0.88); box-shadow: 0 6px 16px rgba(0,0,0,0.18); opacity: 0; transition: opacity .25s ease, transform .25s ease; pointer-events: none; }
- #badge::after { content: ""; position: absolute; left: 15px; top: 12px; border-style: solid; border-width: 7px 0 7px 11px; border-color: transparent transparent transparent #1d1d1f; }
- #wrap.ready.hover #badge { opacity: 1; }
- #wrap.ready.playing #badge { opacity: 0; transform: scale(0.8); }
 </style>
 </head>
 <body>
 <div id="wrap">
  <img id="poster" alt="">
  <video id="v" muted loop playsinline preload="none" disablepictureinpicture></video>
- <div id="badge"></div>
 </div>
 <script>
  /*
   Użycie (iframe w opisie):
-  .../steam-one-plus-hover-player?src=ADRES_MP4&poster=ADRES_ZDJĘCIA
+  .../steam-one-plus-hover-player?src=ADRES_MP4
    src    – pełny adres pliku MP4 na https://cobbo.pl/ (H.264, bez dźwięku, krótka pętla)
-   poster – pełny adres zdjęcia na https://cobbo.pl/ – widać je, dopóki film się nie wczyta
-            (a jeśli pliku MP4 jeszcze nie ma na serwerze, zostaje zamiast filmu)
+   poster – opcjonalnie: pełny adres zdjęcia na https://cobbo.pl/, widoczne do wczytania filmu
+            (bez niego do momentu wczytania widać tło karty, potem pierwszą klatkę filmu)
    pos    – opcjonalnie kadrowanie, np. pos=50%25%2030%25 (= "50% 30%")
-  Komputer: film rusza po najechaniu kursorem i staje po zjechaniu.
-  Telefon/tablet: film rusza, gdy jest widoczny na ekranie, i staje, gdy z niego zniknie.
+  Film startuje sam (bez dźwięku), gdy co najmniej połowa ramki jest na ekranie – na komputerze i na telefonie –
+  i zatrzymuje się, gdy ramka zjedzie z ekranu. Plik zaczyna się wczytywać chwilę przed dojechaniem do ramki.
  */
  var q = new URLSearchParams(location.search);
  var ok = function (u) { return /^https:\/\/(www\.)?cobbo\.pl\/[^"'<>\s]+$/.test(u || ''); };
  var src = q.get('src'), poster = q.get('poster'), pos = q.get('pos') || '';
  var v = document.getElementById('v'), w = document.getElementById('wrap'), img = document.getElementById('poster');
- if (ok(poster)) { img.src = poster; } else { img.style.display = 'none'; }
+ if (ok(poster)) {
+  img.addEventListener('load', function () { img.style.display = 'block'; });
+  img.src = poster;
+ }
  if (/^[0-9.]+% [0-9.]+%$/.test(pos)) { img.style.objectPosition = pos; v.style.objectPosition = pos; }
  if (ok(src)) {
-  var hover = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
-  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var loaded = false, wantPlay = false;
   v.muted = true; v.defaultMuted = true;
-  if (hover) w.classList.add('hover');
   function load() {
    if (loaded) return; loaded = true;
    v.preload = 'auto'; v.src = src; v.load();
@@ -56,24 +50,20 @@
    var p = v.play(); if (p && p.catch) { p.catch(function () {}); }
   }
   function pause() { wantPlay = false; if (loaded) v.pause(); }
-  v.addEventListener('loadeddata', function () { w.classList.add('ready'); if (!wantPlay) v.pause(); });
-  v.addEventListener('playing', function () { w.classList.add('playing'); });
-  v.addEventListener('pause', function () { w.classList.remove('playing'); });
+  v.addEventListener('loadeddata', function () {
+   w.classList.add('ready');
+   if (wantPlay) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else { v.pause(); }
+  });
   v.addEventListener('error', function () { w.classList.remove('ready'); });
-  if (hover) {
-   w.addEventListener('mouseenter', play);
-   w.addEventListener('mouseleave', pause);
-  }
   if ('IntersectionObserver' in window) {
    // wczytaj film zawczasu, gdy ramka zbliża się do ekranu
-   new IntersectionObserver(function (e) { if (e[0].isIntersecting) load(); }, { rootMargin: '400px 0px' }).observe(w);
-   if (!hover && !calm) {
-    new IntersectionObserver(function (e) {
-     if (e[0].intersectionRatio >= 0.6) play(); else pause();
-    }, { threshold: [0, 0.6, 1] }).observe(w);
-   }
+   new IntersectionObserver(function (e) { if (e[0].isIntersecting) load(); }, { rootMargin: '500px 0px' }).observe(w);
+   // start, gdy połowa ramki jest widoczna; stop, gdy zjedzie z ekranu
+   new IntersectionObserver(function (e) {
+    if (e[0].intersectionRatio >= 0.5) play(); else pause();
+   }, { threshold: [0, 0.5, 1] }).observe(w);
   } else {
-   load();
+   play();
   }
  }
 </script>
