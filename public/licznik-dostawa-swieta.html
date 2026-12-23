@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>COBBO – zamów do poniedziałku, dostawa przed Świętami</title>
+<title>COBBO – wartość prezentów odebranych za 1 zł</title>
 <style>
   html, body { margin: 0; padding: 0; background: transparent; }
   #cbbo-xmc1-wrap, #cbbo-xmc1-wrap * { box-sizing: border-box; }
@@ -43,37 +43,69 @@
     100% { transform: translateY(190px) translateX(14px); opacity: 0; }
   }
   .xmc1-icon {
-    position: relative; flex: 0 0 auto; width: 62px; height: 62px; border-radius: 50%;
+    position: relative; flex: 0 0 auto; width: 76px; height: 76px; border-radius: 50%;
     background: rgba(201,164,76,.16); border: 1.5px solid rgba(201,164,76,.55);
     display: flex; align-items: center; justify-content: center;
   }
-  .xmc1-icon svg { width: 34px; height: 34px; }
+  .xmc1-icon svg { width: 42px; height: 42px; }
   .xmc1-text { position: relative; flex: 1 1 auto; min-width: 0; }
   .xmc1-kicker {
     display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
     color: #e3c77a; margin-bottom: 4px;
   }
-  .xmc1-title { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 800; color: #fff; }
+  .xmc1-title { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 700; color: #fff; }
   .xmc1-title b { color: #e3c77a; font-weight: 800; }
-  .xmc1-sub { margin: 5px 0 0; font-size: 14px; line-height: 1.4; color: rgba(251,246,234,.82); }
-  .xmc1-clock { position: relative; flex: 0 0 auto; text-align: center; }
-  .xmc1-clock-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #e3c77a; margin-bottom: 7px; }
-  .xmc1-units { display: flex; gap: 8px; align-items: flex-start; }
-  .xmc1-unit {
-    width: 66px; padding: 8px 0 7px; border-radius: 10px;
-    background: #fbf6ea; color: #1f4a3a;
-    box-shadow: inset 0 -3px 0 rgba(140,35,49,.18);
-  }
-  .xmc1-num { display: block; font-size: 28px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .xmc1-lab { display: block; margin-top: 4px; font-size: 11px; font-weight: 600; color: #8c2331; text-transform: lowercase; }
-  .xmc1-sep { align-self: center; margin-top: -14px; font-size: 22px; font-weight: 800; color: #e3c77a; }
-  .xmc1-unit.is-sec .xmc1-num { color: #8c2331; }
+  .xmc1-sub { margin: 6px 0 0; font-size: 18px; line-height: 1.35; font-weight: 600; color: #fbf6ea; }
+  .xmc1-sub b { color: #e3c77a; font-weight: 800; }
 
+  .xmc1-amount {
+    display: block; margin: 2px 0 0; font-size: 58px; line-height: 1.02; font-weight: 800;
+    color: #e3c77a; font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap;
+  }
+  .xmc1-amount small { font-size: .55em; font-weight: 700; margin-left: 4px; }
+
+  /* ===== pierścień po prawej – osobny, bordowy panel ===== */
+  .xmc1-side {
+    position: relative; flex: 0 0 auto; display: flex; align-items: center; gap: 20px;
+    padding: 14px 20px 14px 14px; border-radius: 14px;
+    background: linear-gradient(135deg, #a52b3c 0%, #8c2331 55%, #6e1a26 100%);
+    border: 1.5px solid rgba(227,199,122,.75);
+    box-shadow: 0 6px 18px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .xmc1-side.no-ring { background: none; border: 0; box-shadow: none; padding: 0; }
+  .xmc1-side.is-low { animation: xmc1-pulse 2s ease-in-out infinite; }
+  @keyframes xmc1-pulse {
+    0%, 100% { box-shadow: 0 6px 18px rgba(0,0,0,.25), 0 0 0 0 rgba(227,199,122,0); }
+    50% { box-shadow: 0 6px 18px rgba(0,0,0,.25), 0 0 0 6px rgba(227,199,122,.28); }
+  }
+  .xmc1-ring { position: relative; width: 132px; height: 132px; flex: 0 0 auto; }
+  .xmc1-ring.is-off { display: none; }
+  .xmc1-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+  .xmc1-ring .trk { stroke: rgba(0,0,0,.25); }
+  .xmc1-ring .arc { stroke: #f2d488; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(242,212,136,.6)); transition: stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1); }
+  .xmc1-ring-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .xmc1-ring-val { font-size: 44px; line-height: 1; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .xmc1-ring-val small { font-size: .5em; font-weight: 800; margin-left: 1px; color: #f2d488; }
+  .xmc1-ring-cap { margin-top: 3px; font-size: 13px; font-weight: 700; color: #f2d488; text-transform: uppercase; letter-spacing: .06em; }
+  .xmc1-side-col { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .xmc1-ring-label { font-size: 24px; line-height: 1.12; font-weight: 800; color: #fff; max-width: 230px; }
+  .xmc1-ring-label b { color: #f2d488; }
+  .xmc1-ring-label span { display: block; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.85); margin-top: 4px; }
+  .xmc1-ring-label.is-off { display: none; }
+  .xmc1-side:not(.no-ring) .xmc1-cta { background: #f2d488; color: #5e1520; border-color: #f2d488; text-align: center; font-size: 16px; font-weight: 800; }
+  .xmc1-side:not(.no-ring) .xmc1-cta:hover { background: #fff; }
+  .xmc1-cta {
+    position: relative; flex: 0 0 auto; display: inline-block; text-decoration: none;
+    background: #8c2331; color: #fff; font-size: 15px; font-weight: 700;
+    padding: 13px 22px; border-radius: 10px; border: 1px solid rgba(227,199,122,.55);
+    transition: background .2s;
+  }
+  .xmc1-cta:hover { background: #a52b3c; }
+  .xmc1-note { display: block; margin-top: 6px; font-size: 11px; color: rgba(251,246,234,.6); text-align: center; }
   @media (max-width: 860px) {
     .xmc1-card { flex-wrap: wrap; gap: 14px 16px; padding: 20px 18px 18px; }
     .xmc1-text { flex: 1 1 calc(100% - 80px); }
-    .xmc1-clock { flex: 1 1 100%; }
-    .xmc1-units { justify-content: center; }
+    .xmc1-side { flex: 1 1 100%; justify-content: center; }
   }
   @media (max-width: 480px) {
     .xmc1-card { padding: 18px 14px 16px; gap: 12px; }
@@ -81,12 +113,18 @@
     .xmc1-icon svg { width: 26px; height: 26px; }
     .xmc1-text { flex-basis: calc(100% - 60px); }
     .xmc1-kicker { font-size: 11px; }
-    .xmc1-title { font-size: 19px; }
-    .xmc1-sub { font-size: 13px; }
-    .xmc1-units { gap: 5px; }
-    .xmc1-unit { width: auto; flex: 1 1 0; max-width: 72px; }
-    .xmc1-num { font-size: 24px; }
-    .xmc1-sep { display: none; }
+    .xmc1-title { font-size: 16px; }
+    .xmc1-amount { font-size: 44px; }
+    .xmc1-sub { font-size: 16px; }
+    .xmc1-cta { display: block; text-align: center; padding: 12px 16px; }
+    .xmc1-side { gap: 14px; justify-content: flex-start; }
+    .xmc1-side:not(.no-ring) { padding: 12px; gap: 12px; }
+    .xmc1-ring { width: 104px; height: 104px; }
+    .xmc1-ring-val { font-size: 34px; }
+    .xmc1-ring-cap { font-size: 11px; }
+    .xmc1-side-col { flex: 1 1 auto; gap: 10px; }
+    .xmc1-ring-label { max-width: none; font-size: 20px; }
+    .xmc1-ring-label span { font-size: 13px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .xmc1-card::before, .xmc1-snow i { animation: none; }
@@ -95,8 +133,8 @@
 </style>
 </head>
 <body>
-<div id="cbbo-xmc1-wrap">
-  <section class="xmc1-card" aria-label="Zamów do poniedziałku, dostawa przed Świętami">
+<div id="cbbo-xmc1-wrap" class="is-hidden">
+  <section class="xmc1-card" aria-label="Wartość prezentów odebranych za 1 zł">
     <div class="xmc1-snow" aria-hidden="true"></div>
 
     <div class="xmc1-icon" aria-hidden="true">
@@ -110,21 +148,19 @@
     </div>
 
     <div class="xmc1-text">
-      <span class="xmc1-kicker" id="xmc1-kicker">Dostawa przed Świętami</span>
-      <h2 class="xmc1-title" id="xmc1-title">Zamów do <b>poniedziałku 21.12, godz. 12:00</b></h2>
-      <p class="xmc1-sub" id="xmc1-sub">i zagwarantuj sobie, że prezent dotrze pod choinkę na czas.</p>
+      <h2 class="xmc1-title">Nasi klienci odebrali już prezenty o wartości</h2>
+      <span class="xmc1-amount" aria-live="polite"><span id="xmc1-amount">0</span><small>zł</small></span>
+      <p class="xmc1-sub" id="xmc1-sub">płacąc za każdy z nich tylko 1 zł.</p>
     </div>
 
-    <div class="xmc1-clock" role="timer" aria-live="off">
-      <div class="xmc1-clock-label">Zostało jeszcze</div>
-      <div class="xmc1-units">
-        <div class="xmc1-unit"><span class="xmc1-num" id="xmc1-d">0</span><span class="xmc1-lab" id="xmc1-dl">dni</span></div>
-        <span class="xmc1-sep">:</span>
-        <div class="xmc1-unit"><span class="xmc1-num" id="xmc1-h">00</span><span class="xmc1-lab">godz.</span></div>
-        <span class="xmc1-sep">:</span>
-        <div class="xmc1-unit"><span class="xmc1-num" id="xmc1-m">00</span><span class="xmc1-lab">min</span></div>
-        <span class="xmc1-sep">:</span>
-        <div class="xmc1-unit is-sec"><span class="xmc1-num" id="xmc1-s">00</span><span class="xmc1-lab">sek</span></div>
+    <div class="xmc1-side no-ring">
+      <div class="xmc1-ring is-off" id="xmc1-ring" aria-hidden="true">
+        <svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="52" fill="none" stroke-width="10"/><circle class="arc" id="xmc1-arc" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-dasharray="326.73" stroke-dashoffset="326.73"/></svg>
+        <div class="xmc1-ring-in"><span class="xmc1-ring-val" id="xmc1-ring-val"></span><span class="xmc1-ring-cap" id="xmc1-ring-cap"></span></div>
+      </div>
+      <div class="xmc1-side-col">
+        <div class="xmc1-ring-label is-off" id="xmc1-ring-label"></div>
+        <a class="xmc1-cta" id="xmc1-cta" href="https://cobbo.pl/news/n/1749/Regulaminy-promocji-Swiateczne-Prezenty" target="_top">Wybierz swój prezent</a>
       </div>
     </div>
   </section>
@@ -133,19 +169,44 @@
 <script>
 (function () {
   /* ===== USTAWIENIA ===== */
-  // Termin (czas polski, zimą UTC+1). Po tym czasie moduł sam się chowa.
-  var DEADLINE = "2026-12-21T12:00:00+01:00";
-  var ACTIVE = true;           // false = moduł ukryty od razu
+  var ACTIVE = true;            // false = moduł ukryty
+
+  // Wartość katalogowa każdego prezentu (ID kopii „PREZENT” za 1 zł → cena oryginału).
+  // Te same wartości co w module koszyka (TIERS).
+  var VALUES = {
+    788: 159.90, 785: 136, 780: 129, 779: 119,     // od 500 zł
+    792: 799, 789: 599, 791: 499, 781: 490,        // od 1100 zł
+    783: 799, 777: 599,                            // od 2000 zł
+    794: 1090, 782: 990, 790: 849, 778: 799,       // od 2500 zł
+    784: 0, 786: 0, 787: 0                         // płyny 1 l (wycofane) – wpisz wartość, jeśli mają się liczyć
+  };
+
+  // Źródło danych. Jeśli STATS_URL jest pusty albo nie odpowiada, liczą się SOLD poniżej.
+  // Odpowiedź JSON: { "counts": { "785": 12, ... } }  albo  { "total": 123456 }
+  var STATS_URL = "https://cobbo-licznik-prezentow.biuro-technology.workers.dev/gifts";
+  var SOLD = {                  // ręcznie: ID → liczba sprzedanych sztuk
+    // 785: 0,
+  };
+  var MANUAL_TOTAL = 0;         // ręcznie: gotowa kwota w zł (gdy > 0, ma pierwszeństwo przed SOLD)
+  var MIN_TO_SHOW = 1000;       // poniżej tej kwoty moduł się nie pokazuje
+  var REFRESH_MS = 5 * 60 * 1000;
+
+  // Pierścień po prawej. "pool" = ile zostało z budżetu na prezenty (POOL_VALUE),
+  // "time" = ile czasu zostało do końca promocji, "off" = bez pierścienia.
+  // Gdy "pool" nie ma danych o puli, pokazuje się "time".
+  var RING_MODE = "pool";
+  var POOL_VALUE = 400000;      // budżet na prezenty w zł (wartość katalogowa); % = (budżet − wydane) / budżet
+                                // (Worker może go też podać w polu "poolValue" – ma wtedy pierwszeństwo)
+  var LOW_PCT = 20;             // od tego progu pierścień robi się czerwony i pulsuje
+  var PROMO_START = "2026-12-11T00:00:00+01:00";
+  var PROMO_END = "2027-01-06T23:59:59+01:00";   // wg regulaminu
   /* ====================== */
 
   var wrap = document.getElementById("cbbo-xmc1-wrap");
-  var end = new Date(DEADLINE).getTime();
-  var el = {
-    d: document.getElementById("xmc1-d"), dl: document.getElementById("xmc1-dl"),
-    h: document.getElementById("xmc1-h"), m: document.getElementById("xmc1-m"),
-    s: document.getElementById("xmc1-s")
-  };
-  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  var out = document.getElementById("xmc1-amount");
+  var shown = 0;
+
+  function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0"); }
 
   function sendHeight() {
     var h = wrap.classList.contains("is-hidden") ? 0 : Math.ceil(wrap.getBoundingClientRect().height);
@@ -153,22 +214,97 @@
     try { if (window.frameElement) window.frameElement.style.setProperty("height", h + "px", "important"); } catch (e) {}
   }
 
-  var timer;
-  function tick() {
-    var left = end - Date.now();
-    if (!ACTIVE || left <= 0) {
-      wrap.classList.add("is-hidden");
-      clearInterval(timer);
-      sendHeight();
+  function totalFromCounts(counts) {
+    var sum = 0;
+    for (var id in counts) { if (VALUES[id]) sum += VALUES[id] * (+counts[id] || 0); }
+    return sum;
+  }
+
+  function animateTo(target) {
+    var from = shown, start = null, dur = from === 0 ? 1800 : 900;
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) dur = 1;
+    function step(t) {
+      if (!start) start = t;
+      var p = Math.min(1, (t - start) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      shown = from + (target - from) * e;
+      out.textContent = fmt(shown);
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  var sub = document.getElementById("xmc1-sub");
+  function plural(n) {
+    var d = n % 10, h = n % 100;
+    if (n === 1) return "prezent";
+    if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return "prezenty";
+    return "prezentów";
+  }
+  function showCount(n) {
+    if (n > 0) sub.innerHTML = "To już <b>" + fmt(n) + "\u00a0" + plural(n) + "</b>, a każdy kosztował klienta tylko 1 zł.";
+  }
+
+
+  /* ===== pierścień ===== */
+  var ring = document.getElementById("xmc1-ring"), arc = document.getElementById("xmc1-arc");
+  var rVal = document.getElementById("xmc1-ring-val"), rCap = document.getElementById("xmc1-ring-cap");
+  var rLab = document.getElementById("xmc1-ring-label");
+  var side = document.querySelector(".xmc1-side");
+  var CIRC = 2 * Math.PI * 52;
+  var lastTotal = null, lastPool = 0;
+  function dniLabel(n) { return n === 1 ? "dzień" : "dni"; }
+  function godzLabel(n) { return n === 1 ? "godzina" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? "godziny" : "godzin"; }
+  function setRing(frac, val, cap, label, low) {
+    ring.classList.remove("is-off"); rLab.classList.remove("is-off"); side.classList.remove("no-ring");
+    rVal.innerHTML = val; rCap.textContent = cap; rLab.innerHTML = label;
+    side.classList.toggle("is-low", !!low);
+    requestAnimationFrame(function () { arc.style.strokeDashoffset = (CIRC * (1 - Math.max(0, Math.min(1, frac)))).toFixed(2); });
+  }
+  function hideRing() { ring.classList.add("is-off"); rLab.classList.add("is-off"); side.classList.add("no-ring"); side.classList.remove("is-low"); }
+  function renderRing() {
+    var now = Date.now(), end = new Date(PROMO_END).getTime(), start = new Date(PROMO_START).getTime();
+    if (RING_MODE === "off" || now >= end) { hideRing(); return; }
+    var pool = lastPool || POOL_VALUE;
+    if (RING_MODE === "pool" && pool > 0 && lastTotal !== null) {
+      var left = Math.max(0, pool - lastTotal);
+      var pct = Math.round(left / pool * 100);
+      if (left > 0 && pct === 0) pct = 1;
+      setRing(left / pool, pct + "<small>%</small>", "zostało",
+        "Zostało tylko <b>" + pct + "%</b> puli prezentów!<span>Pula: prezenty o wartości " + fmt(pool) + "\u00a0zł</span>", pct <= LOW_PCT);
       return;
     }
-    var s = Math.floor(left / 1000);
-    var d = Math.floor(s / 86400); s -= d * 86400;
-    var h = Math.floor(s / 3600);  s -= h * 3600;
-    var m = Math.floor(s / 60);    s -= m * 60;
-    el.d.textContent = d;
-    el.dl.textContent = d === 1 ? "dzień" : "dni";
-    el.h.textContent = pad(h); el.m.textContent = pad(m); el.s.textContent = pad(s);
+    var ms = end - now, frac = ms / (end - start);
+    var d = Math.floor(ms / 86400000), h = Math.floor(ms / 3600000);
+    var val = d >= 1 ? String(d) : String(Math.max(1, h));
+    var cap = d >= 1 ? dniLabel(d) : godzLabel(Math.max(1, h));
+    setRing(frac, val, cap, "Prezenty za 1 zł <b>tylko do 6.01</b><span>Potem promocja się kończy</span>", d < 3);
+  }
+  setInterval(renderRing, 60 * 1000);
+
+  function show(total) {
+    if (!ACTIVE || !(total >= MIN_TO_SHOW)) { wrap.classList.add("is-hidden"); sendHeight(); return; }
+    var wasHidden = wrap.classList.contains("is-hidden");
+    wrap.classList.remove("is-hidden");
+    sendHeight();
+    if (wasHidden || Math.round(total) !== Math.round(shown)) animateTo(total);
+  }
+
+  function manualTotal() { return MANUAL_TOTAL > 0 ? MANUAL_TOTAL : totalFromCounts(SOLD); }
+
+  function load() {
+    if (!STATS_URL) { lastTotal = manualTotal(); show(lastTotal); renderRing(); return; }
+    fetch(STATS_URL, { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        var t = typeof d.total === "number" ? d.total : totalFromCounts(d.counts || {});
+        if (typeof d.gifts === "number") showCount(d.gifts);
+        lastTotal = t;
+        if (typeof d.poolValue === "number") lastPool = d.poolValue;
+        renderRing();
+        show(Math.max(t, manualTotal()));
+      })
+      .catch(function () { show(manualTotal()); renderRing(); });
   }
 
   // płatki śniegu
@@ -184,9 +320,8 @@
     snow.appendChild(f);
   }
 
-  tick();
-  timer = setInterval(tick, 1000);
-  sendHeight();
+  load();
+  setInterval(load, REFRESH_MS);
   window.addEventListener("load", sendHeight);
   window.addEventListener("resize", sendHeight);
   if (window.ResizeObserver) new ResizeObserver(sendHeight).observe(wrap);
