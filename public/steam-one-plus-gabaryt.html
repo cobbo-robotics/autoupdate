@@ -6,37 +6,44 @@
 <title>COBBO Steam One PRO Plus – porównanie gabarytu z deską do prasowania</title>
 <style>
  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #f5f5f7; }
- #stage { position: relative; width: 100%; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
- /* Poziomo (desktop): obraz na całą szerokość, wyśrodkowany w pionie */
- #rot { position: absolute; left: 0; top: 50%; width: 100%; aspect-ratio: 1602 / 486; transform: translateY(-50%); }
- #rot img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; -webkit-user-drag: none; }
- #steam { opacity: 1; transform: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.22)); transition: transform 0.9s cubic-bezier(.2,.8,.2,1), opacity 0.6s ease, filter 0.9s ease; }
- #stage[data-on="0"] #steam { opacity: 0; transform: translateY(-18%) scale(1.08); filter: drop-shadow(0 30px 24px rgba(0,0,0,0.28)); }
- /* Pionowo (telefon, iframe wyższy niż szerszy): obrót o 90°, czubek deski u góry */
+ #stage { position: relative; width: 100%; height: 100%; overflow: hidden; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+ #stage:focus-visible { box-shadow: inset 0 0 0 3px #f0d381; }
+ /* Obie warstwy mają to samo płótno (1602 × 486) i zawsze tę samą skalę, więc porównanie rozmiarów jest uczciwe. */
+ #rot { position: absolute; left: 50%; top: 50%; width: min(100vw, calc(100vh * 1602 / 760)); aspect-ratio: 1602 / 486; transform: translate(-50%, -50%); }
+ #rot img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; -webkit-user-drag: none; transition: transform 1.1s cubic-bezier(.45,.05,.2,1), filter 1.1s ease; }
+ /* Komputer, stan początkowy: Steam One u góry, deska pod nim */
+ #deska { transform: translateY(41.6%) scale(0.8); }
+ #steam { transform: translateY(-38.2%) scale(0.8); filter: drop-shadow(0 6px 8px rgba(0,0,0,0.18)); }
+ /* Telefon (ramka wyższa niż szersza): całość obrócona o 90°, urządzenia stoją obok siebie */
  @media (orientation: portrait) {
-  #rot { left: 50%; top: 50%; width: 96vh; max-width: calc(96vw * 1602 / 486); transform: translate(-50%, -50%) rotate(90deg); }
-  #stage[data-on="0"] #steam { transform: translateX(-18%) scale(1.08); }
+  #rot { width: min(98vh, calc(100vw / 0.6)); transform: translate(-50%, -50%) rotate(90deg); }
+  #deska { transform: translateY(48.8%); }
+  #steam { transform: translateY(-48.8%); }
  }
+ /* Po najechaniu / dotknięciu: nasuwają się na siebie */
+ #stage[data-on="1"] #deska { transform: none; }
+ #stage[data-on="1"] #steam { transform: none; filter: drop-shadow(0 12px 14px rgba(0,0,0,0.30)); }
+ @media (prefers-reduced-motion: reduce) { #rot img { transition: none; } }
 </style>
 </head>
 <body>
-<div id="stage" role="button" aria-label="Dotknij, aby zdjąć lub położyć Steam One na desce">
+<div id="stage" data-on="0" role="button" tabindex="0" aria-pressed="false" aria-label="Nałóż Steam One PRO Plus na deskę do prasowania">
  <div id="rot">
   <img id="deska" src="https://cobbo.pl/upload/cobbo/images/Prasowalnice/rozmiar-deska.webp" alt="Zwykła deska do prasowania – widok z góry">
   <img id="steam" src="https://cobbo.pl/upload/cobbo/images/Prasowalnice/rozmiar-steam.webp" alt="COBBO Steam One PRO Plus – widok z góry, w tej samej skali">
  </div>
 </div>
 <script>
+ // Mysz: najechanie nasuwa, zjechanie rozsuwa. Dotyk: każde dotknięcie przełącza. Klawiatura: Enter / spacja.
  (function () {
-  var st = document.getElementById('stage');
-  function on(v) { st.setAttribute('data-on', v ? '1' : '0'); }
-  st.addEventListener('click', function () { on(st.getAttribute('data-on') !== '1'); });
-  if (!('IntersectionObserver' in window)) { on(1); return; }
-  on(0);
-  var io = new IntersectionObserver(function (e) {
-   if (e[0].isIntersecting) { setTimeout(function () { on(1); }, 250); io.disconnect(); }
-  }, { threshold: 0.45 });
-  io.observe(st);
+  var st = document.getElementById('stage'), touch = false;
+  function on(v) { st.setAttribute('data-on', v ? '1' : '0'); st.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+  function toggle() { on(st.getAttribute('data-on') !== '1'); }
+  st.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') on(true); });
+  st.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') on(false); });
+  st.addEventListener('pointerdown', function (e) { touch = e.pointerType !== 'mouse'; });
+  st.addEventListener('click', function () { if (touch) toggle(); });
+  st.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
  })();
 </script>
 </body>
