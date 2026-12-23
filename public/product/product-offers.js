@@ -34,9 +34,9 @@
         end: "2026-12-29T00:00:00+01:00",
         discount: "+6 MIES.",
         main: "GWARANCJI",
-        sub: "23.12 12:00 – 29.12 00:00",
+        sub: "Tylko do 28 grudnia!",
         ghost: "+6",
-        byId: { 575: { discount: "+ NOŻE", main: "TYTANOWE", sub: "23.12 12:00 – 29.12 00:00", ghost: "+" } },
+        byId: { 575: { discount: "+ NOŻE", main: "TYTANOWE", sub: "Tylko do 28 grudnia!", ghost: "+" } },
         deviceIds: [162, 255, 349, 411, 419, 451, 452, 490, 545, 546, 547, 548, 549, 553, 559, 575, 592, 622, 628, 630, 634, 641, 658, 738, 739]
       }
     },
@@ -1559,8 +1559,8 @@
         background:
           linear-gradient(
             135deg,
-            #4a3c1c 0%,
-            #2b2210 100%
+            #f3dc98 0%,
+            #d3ae55 100%
           );
 
         cursor:
@@ -1569,7 +1569,24 @@
 
       #${GRID_ID}
       .cobbo-offer-bonus .cobbo-offer-discount {
-        color: #e9cd7e;
+        color: #8c2331;
+      }
+
+      #${GRID_ID}
+      .cobbo-offer-bonus .cobbo-offer-main-text,
+      #${GRID_ID}
+      .cobbo-offer-bonus .cobbo-offer-sub {
+        color: #143327;
+      }
+
+      #${GRID_ID}
+      .cobbo-offer-bonus .cobbo-offer-ghost {
+        color: rgba(20, 51, 39, .12);
+      }
+
+      #${GRID_ID}
+      .cobbo-offer-bonus::before {
+        background: #8c2331;
       }
 
 
